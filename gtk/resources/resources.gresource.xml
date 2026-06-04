@@ -3,5 +3,6 @@
   <gresource prefix="/">
     <file compressed="true" preprocess="xml-stripblanks">setup_window.ui</file>
     <file compressed="true" preprocess="xml-stripblanks">receive_screen.ui</file>
+    <file compressed="true" preprocess="xml-stripblanks">transfer_item.ui</file>
   </gresource>
 </gresources>

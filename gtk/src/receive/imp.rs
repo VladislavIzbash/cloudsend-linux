@@ -1,10 +1,13 @@
 use gtk::glib::subclass::object::ObjectImpl;
 use gtk::glib::subclass::types::ObjectSubclass;
+use gtk::glib::types::StaticTypeExt;
 use gtk::subclass::box_::BoxImpl;
 use gtk::subclass::widget::WidgetImpl;
 use gtk::{glib, CompositeTemplate, TemplateChild};
 use adw::subclass::prelude::*;
 use adw::prelude::ObjectExt as _;
+
+use crate::receive::transfer::TransferItem;
 
 #[derive(Debug, Default, CompositeTemplate)]
 #[template(resource = "/receive_screen.ui")]
@@ -17,6 +20,8 @@ impl ObjectSubclass for ReceiveScreen {
     type ParentType = gtk::Box;
 
     fn class_init(klass: &mut Self::Class) {
+        TransferItem::ensure_type();
+
         klass.bind_template();
         // klass.bind_template_callbacks();
     }

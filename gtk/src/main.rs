@@ -54,7 +54,6 @@ pub fn main_window(app: &adw::Application) {
     let session = match cloudsend_shared::Session::from_saved_state() {
         Ok(session) => session,
         Err(err) => {
-            eprintln!("failed to initialize client: {err}");
             window.present();
             return;
         }
