@@ -7,8 +7,8 @@ use uuid::Uuid;
 
 use crate::receive::{ReceiveScreen, TransferItem};
 
-mod setup;
 mod receive;
+mod setup;
 
 const APP_ID: &str = "ru.vizbash.cloudsend";
 
@@ -40,22 +40,34 @@ pub fn main_window(app: &adw::Application) {
     };
 
     let messages = session.listen();
-    window.connect_close_request(glib::clone!(#[strong] messages, move |_| {
-        messages.close();
-        glib::Propagation::Proceed
-    }));
+    window.connect_close_request(glib::clone!(
+        #[strong]
+        messages,
+        move |_| {
+            messages.close();
+            glib::Propagation::Proceed
+        }
+    ));
 
-    glib::spawn_future_local(glib::clone!(#[weak] window, #[weak] receive_screen, async move {
-        while let Ok(message) = messages.recv().await {
-            match message {
-                Ok(message) => handle_message(&window, &receive_screen, &session, message).await,
-                Err(err) => {
-                    eprintln!("listen connection ended: {err}");
-                    break;
+    glib::spawn_future_local(glib::clone!(
+        #[weak]
+        window,
+        #[weak]
+        receive_screen,
+        async move {
+            while let Ok(message) = messages.recv().await {
+                match message {
+                    Ok(message) => {
+                        handle_message(&window, &receive_screen, &session, message).await
+                    }
+                    Err(err) => {
+                        eprintln!("listen connection ended: {err}");
+                        break;
+                    }
                 }
             }
         }
-    }));
+    ));
 
     window.present();
 }
@@ -63,20 +75,23 @@ pub fn main_window(app: &adw::Application) {
 fn build_window(app: &adw::Application, receive_screen: &ReceiveScreen) -> adw::ApplicationWindow {
     let view_stack = adw::ViewStack::new();
     view_stack.add_titled_with_icon(receive_screen, None, "Receive", "document-save");
-    view_stack.add_titled_with_icon(&gtk::Label::builder().label("Send").build(), None, "Send", "document-send");
+    view_stack.add_titled_with_icon(
+        &gtk::Label::builder().label("Send").build(),
+        None,
+        "Send",
+        "document-send",
+    );
 
-    let toolbar_view = adw::ToolbarView::builder()
-        .content(&view_stack)
-        .build();
+    let toolbar_view = adw::ToolbarView::builder().content(&view_stack).build();
     toolbar_view.add_top_bar(
         &adw::HeaderBar::builder()
             .title_widget(
                 &adw::ViewSwitcher::builder()
                     .stack(&view_stack)
                     .policy(adw::ViewSwitcherPolicy::Wide)
-                    .build()
+                    .build(),
             )
-            .build()
+            .build(),
     );
 
     adw::ApplicationWindow::builder()
@@ -94,7 +109,13 @@ async fn handle_message(
     session: &Session,
     message: SendMessage,
 ) {
-    let SendMessage::File { sender, transfer_uuid, filename, file_size } = message else {
+    let SendMessage::File {
+        sender,
+        transfer_uuid,
+        filename,
+        file_size,
+    } = message
+    else {
         return;
     };
 
@@ -145,13 +166,19 @@ fn start_download(
 
     // Cancelling closes the receiver, which stops the download and discards the
     // partial file on the runtime side.
-    item.connect_cancel(glib::clone!(#[strong] progress, move || {
-        progress.close();
-    }));
+    item.connect_cancel(glib::clone!(
+        #[strong]
+        progress,
+        move || {
+            progress.close();
+        }
+    ));
 
     glib::spawn_future_local(glib::clone!(
-        #[weak] receive_screen,
-        #[strong] item,
+        #[weak]
+        receive_screen,
+        #[strong]
+        item,
         async move {
             loop {
                 match progress.recv().await {

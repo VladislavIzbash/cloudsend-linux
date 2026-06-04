@@ -1,11 +1,11 @@
 use std::cell::Cell;
 
-use adw::subclass::prelude::*;
 use adw::prelude::ObjectExt as _;
+use adw::subclass::prelude::*;
 use cloudsend_shared::setup::{Credentials, SetupParams};
 use gtk::glib::{Properties, clone};
 use gtk::prelude::{EditableExt, GtkWindowExt, WidgetExt};
-use gtk::{glib, CompositeTemplate, TemplateChild};
+use gtk::{CompositeTemplate, TemplateChild, glib};
 
 #[derive(Debug, Default, CompositeTemplate, Properties)]
 #[template(resource = "/setup_window.ui")]
@@ -68,10 +68,13 @@ impl SetupWindow {
         let params = SetupParams {
             base_url: self.base_url.text().trim().to_string(),
             device_name: self.device_name.text().trim().to_string(),
-            auth: self.auth_switch.property::<bool>("active").then(|| Credentials {
-                username: self.username.text().trim().to_string(),
-                password: self.password.text().to_string(),
-            }),
+            auth: self
+                .auth_switch
+                .property::<bool>("active")
+                .then(|| Credentials {
+                    username: self.username.text().trim().to_string(),
+                    password: self.password.text().to_string(),
+                }),
         };
 
         self.obj().set_form_enabled(false);
@@ -79,12 +82,12 @@ impl SetupWindow {
         self.loading_ind.set_visible(true);
 
         glib::spawn_future_local(clone!(
-            #[weak(rename_to=this)] self,
+            #[weak(rename_to=this)]
+            self,
             async move {
-                let result = cloudsend_shared::spawn_on_runtime(
-                    cloudsend_shared::setup::run_setup(params),
-                )
-                .await;
+                let result =
+                    cloudsend_shared::spawn_on_runtime(cloudsend_shared::setup::run_setup(params))
+                        .await;
 
                 this.loading_ind.set_visible(false);
                 this.obj().set_form_enabled(true);

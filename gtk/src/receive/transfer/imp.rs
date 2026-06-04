@@ -1,12 +1,10 @@
+use adw::subclass::prelude::*;
 use gtk::glib::subclass::object::ObjectImpl;
 use gtk::glib::subclass::types::ObjectSubclass;
-use gtk::glib::types::StaticTypeExt;
 use gtk::prelude::{SnapshotExt, WidgetExt};
 use gtk::subclass::box_::BoxImpl;
 use gtk::subclass::widget::WidgetImpl;
 use gtk::{CompositeTemplate, TemplateChild, gdk, glib, graphene, gsk};
-use adw::subclass::prelude::*;
-use adw::prelude::ObjectExt as _;
 use std::cell::Cell;
 
 #[derive(Debug, Default, CompositeTemplate)]
@@ -50,10 +48,15 @@ impl WidgetImpl for TransferItem {
     fn snapshot(&self, snapshot: &gtk::Snapshot) {
         let total = self.file_size.get();
         let done = self.bytes_done.get();
-        let progress = if total > 0 { done as f32 / total as f32 } else { 0.0 };
+        let progress = if total > 0 {
+            done as f32 / total as f32
+        } else {
+            0.0
+        };
 
         let rect = graphene::Rect::new(
-            0., 0.,
+            0.,
+            0.,
             self.obj().width() as f32 * progress,
             self.obj().height() as f32,
         );

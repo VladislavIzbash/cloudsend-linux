@@ -11,7 +11,6 @@ glib::wrapper! {
 
 impl SetupWindow {
     pub fn new(app: &adw::Application) -> Self {
-        glib::Object::builder().property("application", app).build()                                                                                                                                                                                                                
-    }                                               
+        glib::Object::builder().property("application", app).build()
+    }
 }
-
