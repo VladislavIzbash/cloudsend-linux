@@ -1,21 +1,17 @@
-use adw::ffi::AdwHeaderBar;
-use adw::ffi::AdwToolbarView;
-use adw::ffi::AdwToolbarViewClass;
-use gtk::glib;
-use gtk::prelude::*;
-use gtk::{Application, ApplicationWindow, Box, Button, Label, Orientation};
-use std::cell::RefCell;
-use std::rc::Rc;
-
-use crate::screens::main::main_window;
-use crate::screens::setup::setup_window;
-
-const APP_ID: &str = "com.cloudsend.gtk";
+use adw::prelude::*;
+use gtk::gio;
 
 mod screens;
+mod window;
+
+const APP_ID: &str = "ru.vizbash.cloudsend";
 
 fn main() {
+    gio::resources_register_include!("compiled.gresource").expect("failed to register resources");
+
     let app = adw::Application::builder().application_id(APP_ID).build();
-    app.connect_activate(setup_window);
+    app.connect_activate(|app| {
+        window::Window::new(app).present();
+    });
     app.run();
 }
