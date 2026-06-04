@@ -155,6 +155,7 @@ dependencies = [
  "glib-build-tools",
  "gtk4",
  "libadwaita",
+ "uuid",
 ]
 
 [[package]]
