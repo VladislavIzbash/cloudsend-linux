@@ -172,6 +172,7 @@ dependencies = [
  "cloudsend-client",
  "eyre",
  "tokio",
+ "uuid",
 ]
 
 [[package]]

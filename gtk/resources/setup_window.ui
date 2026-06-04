@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <template class="SetupWindow" parent="AdwApplicationWindow">
+  <template class="SetupWindow" parent="AdwWindow">
     <property name="title">Initial setup</property>
     <child>
       <object class="AdwToolbarView">
@@ -43,7 +43,7 @@
                   <class name="boxed-list"/>
                 </style>
                 <child>
-                  <object class="AdwEntryRow">
+                  <object class="AdwEntryRow" id="base_url">
                     <property name="title">Server base url</property>
                     <property name="text">http://localhost:2000</property>
                     <property 
@@ -71,7 +71,7 @@
                   </object>
                 </child>
                 <child>
-                  <object class="AdwEntryRow">
+                  <object class="AdwEntryRow" id="username">
                     <property name="title">Username</property>
                     <property 
                       name="sensitive"
@@ -85,7 +85,7 @@
                   </object>
                 </child>
                 <child>
-                  <object class="AdwPasswordEntryRow">
+                  <object class="AdwPasswordEntryRow" id="password">
                     <property name="title">Password</property>
                     <property 
                       name="sensitive"
@@ -120,6 +120,7 @@
                 <property name="label">Error</property>
                 <property name="halign">start</property>
                 <property name="opacity">0</property>
+                <property name="ellipsize">end</property>
                 <style>
                   <class name="error"/>
                 </style>

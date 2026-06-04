@@ -1,9 +1,9 @@
 use std::cell::Cell;
-use std::time::Duration;
 
 use adw::subclass::prelude::*;
 use adw::prelude::ObjectExt as _;
-use gtk::glib::Properties;
+use cloudsend_shared::setup::{Credentials, SetupParams};
+use gtk::glib::{Properties, clone};
 use gtk::prelude::{EditableExt, GtkWindowExt, WidgetExt};
 use gtk::{glib, CompositeTemplate, TemplateChild};
 
@@ -12,7 +12,15 @@ use gtk::{glib, CompositeTemplate, TemplateChild};
 #[properties(wrapper_type = super::SetupWindow)]
 pub struct SetupWindow {
     #[template_child]
+    base_url: TemplateChild<adw::EntryRow>,
+    #[template_child]
     device_name: TemplateChild<adw::EntryRow>,
+    #[template_child]
+    auth_switch: TemplateChild<adw::SwitchRow>,
+    #[template_child]
+    username: TemplateChild<adw::EntryRow>,
+    #[template_child]
+    password: TemplateChild<adw::PasswordEntryRow>,
     #[template_child]
     error_ind: TemplateChild<gtk::Label>,
     #[template_child]
@@ -25,7 +33,7 @@ pub struct SetupWindow {
 impl ObjectSubclass for SetupWindow {
     const NAME: &'static str = "SetupWindow";
     type Type = super::SetupWindow;
-    type ParentType = adw::ApplicationWindow;
+    type ParentType = adw::Window;
 
     fn class_init(klass: &mut Self::Class) {
         klass.bind_template();
@@ -46,8 +54,7 @@ impl ObjectImpl for SetupWindow {
 }
 impl WidgetImpl for SetupWindow {}
 impl WindowImpl for SetupWindow {}
-impl ApplicationWindowImpl for SetupWindow {}
-impl AdwApplicationWindowImpl for SetupWindow {}
+impl AdwWindowImpl for SetupWindow {}
 
 #[gtk::template_callbacks]
 impl SetupWindow {
@@ -58,19 +65,42 @@ impl SetupWindow {
 
     #[template_callback]
     fn on_login_clicked(&self) {
+        let params = SetupParams {
+            base_url: self.base_url.text().trim().to_string(),
+            device_name: self.device_name.text().trim().to_string(),
+            auth: self.auth_switch.property::<bool>("active").then(|| Credentials {
+                username: self.username.text().trim().to_string(),
+                password: self.password.text().to_string(),
+            }),
+        };
+
         self.obj().set_form_enabled(false);
         self.error_ind.set_visible(false);
         self.loading_ind.set_visible(true);
 
-        glib::spawn_future_local(glib::clone!(
+        glib::spawn_future_local(clone!(
             #[weak(rename_to=this)] self,
             async move {
-                glib::timeout_future(Duration::from_millis(3000)).await;
-                this.error_ind.set_visible(true);
-                this.error_ind.set_opacity(1.);
-                this.error_ind.set_text("Error");
+                let result = cloudsend_shared::spawn_on_runtime(
+                    cloudsend_shared::setup::run_setup(params),
+                )
+                .await;
+
                 this.loading_ind.set_visible(false);
                 this.obj().set_form_enabled(true);
+
+                match result {
+                    Ok(_outcome) => this.obj().close(),
+                    Err(err) => {
+                        this.error_ind.set_visible(true);
+                        this.error_ind.set_opacity(1.);
+                        this.error_ind.set_text(&err.to_string());
+                        this.error_ind.set_tooltip_text(Some(&err.to_string()));
+                    }
+                }
+
+                // notify fields that depend on auth switch to update their state too
+                this.auth_switch.notify("active");
             }
         ));
     }
