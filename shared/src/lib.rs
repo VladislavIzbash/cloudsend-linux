@@ -4,9 +4,15 @@ use std::sync::OnceLock;
 use tokio::runtime::Runtime;
 
 pub mod setup;
-pub mod token_store;
+mod state;
 
 pub use cloudsend_client as client;
+
+/// Whether initial setup has already completed, i.e. persisted state exists on
+/// disk. A failure to read the state is treated as "not set up".
+pub fn is_set_up() -> bool {
+    state::AppState::load().ok().flatten().is_some()
+}
 
 /// The shared multi-threaded tokio runtime that drives all async client work.
 ///

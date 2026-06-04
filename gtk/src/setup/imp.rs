@@ -90,7 +90,11 @@ impl SetupWindow {
                 this.obj().set_form_enabled(true);
 
                 match result {
-                    Ok(_outcome) => this.obj().close(),
+                    Ok(()) => {
+                        let app = this.obj().property::<adw::Application>("application");
+                        crate::main_window(&app);
+                        this.obj().close();
+                    }
                     Err(err) => {
                         this.error_ind.set_visible(true);
                         this.error_ind.set_opacity(1.);

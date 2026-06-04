@@ -10,7 +10,11 @@ fn main() {
 
     let app = adw::Application::builder().application_id(APP_ID).build();
     app.connect_activate(|app| {
-        setup::SetupWindow::new(app).present();
+        if cloudsend_shared::is_set_up() {
+            main_window(app);
+        } else {
+            setup::SetupWindow::new(app).present();
+        }
     });
     app.run();
 }
