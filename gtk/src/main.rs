@@ -1,8 +1,7 @@
 use adw::prelude::*;
 use gtk::gio;
 
-mod screens;
-mod window;
+mod setup;
 
 const APP_ID: &str = "ru.vizbash.cloudsend";
 
@@ -11,7 +10,7 @@ fn main() {
 
     let app = adw::Application::builder().application_id(APP_ID).build();
     app.connect_activate(|app| {
-        window::Window::new(app).present();
+        setup::SetupWindow::new(app).present();
     });
     app.run();
 }

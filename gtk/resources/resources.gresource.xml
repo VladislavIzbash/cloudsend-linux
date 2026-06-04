@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
-  <gresource prefix="/ru/vizbash/cloudsend">
-    <file compressed="true" preprocess="xml-stripblanks">window.ui</file>
+  <gresource prefix="/">
+    <file compressed="true" preprocess="xml-stripblanks">setup_window.ui</file>
   </gresource>
 </gresources>

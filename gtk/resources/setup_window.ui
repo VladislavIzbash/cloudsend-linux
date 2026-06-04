@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <template class="SetupWindow" parent="AdwApplicationWindow">
+    <property name="title">Initial setup</property>
+    <child>
+      <object class="AdwToolbarView">
+        <child type="top">
+          <object class="AdwHeaderBar">
+            <property name="show-end-title-buttons">false</property>
+            <child type="end">
+              <object class="GtkButton">
+                <signal name="clicked" handler="on_login_clicked" swapped="true"/>
+                <property name="label">Login</property>
+                <property 
+                  name="sensitive"
+                  bind-source="SetupWindow"
+                  bind-property="form-enabled" />
+                <style>
+                  <class name="suggested-action"/>
+                </style>
+              </object>
+            </child>
+            <child type="start">
+              <object class="GtkButton">
+                <signal name="clicked" handler="on_exit_clicked" swapped="true"/>
+                <property name="label">Exit</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <property name="content">
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">12</property>
+            <property name="margin-top">16</property>
+            <property name="margin-bottom">16</property>
+            <property name="margin-start">16</property>
+            <property name="margin-end">16</property>
+            <child>
+              <object class="GtkListBox">
+                <property name="selection-mode">none</property>
+                <style>
+                  <class name="boxed-list"/>
+                </style>
+                <child>
+                  <object class="AdwEntryRow">
+                    <property name="title">Server base url</property>
+                    <property name="text">http://localhost:2000</property>
+                    <property 
+                      name="sensitive"
+                      bind-source="SetupWindow"
+                      bind-property="form-enabled" />
+                  </object>
+                </child>
+                <child>
+                  <object class="AdwEntryRow" id="device_name">
+                    <property name="title">Device name</property>
+                    <property 
+                      name="sensitive"
+                      bind-source="SetupWindow"
+                      bind-property="form-enabled" />
+                  </object>
+                </child>
+                <child>
+                  <object class="AdwSwitchRow" id="auth_switch">
+                    <property name="title">Authentication</property>
+                    <property 
+                      name="sensitive"
+                      bind-source="SetupWindow"
+                      bind-property="form-enabled" />
+                  </object>
+                </child>
+                <child>
+                  <object class="AdwEntryRow">
+                    <property name="title">Username</property>
+                    <property 
+                      name="sensitive"
+                      bind-source="auth_switch"
+                      bind-property="active"
+                      bind-flags="sync-create" />
+                    <property 
+                      name="sensitive"
+                      bind-source="SetupWindow"
+                      bind-property="form-enabled" />
+                  </object>
+                </child>
+                <child>
+                  <object class="AdwPasswordEntryRow">
+                    <property name="title">Password</property>
+                    <property 
+                      name="sensitive"
+                      bind-source="auth_switch"
+                      bind-property="active"
+                      bind-flags="sync-create" />
+                    <property 
+                      name="sensitive"
+                      bind-source="SetupWindow"
+                      bind-property="form-enabled" />
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox" id="loading_ind">
+                  <property name="orientation">horizontal</property>
+                  <property name="spacing">8</property>
+                  <property name="visible">false</property>
+                  <child>
+                    <object class="AdwSpinner" />
+                  </child>
+                  <child>
+                    <object class="GtkLabel">
+                      <property name="label">Logging in</property>
+                    </object>
+                  </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="error_ind">
+                <property name="label">Error</property>
+                <property name="halign">start</property>
+                <property name="opacity">0</property>
+                <style>
+                  <class name="error"/>
+                </style>
+              </object>
+            </child>
+          </object>
+        </property>
+      </object>
+    </child>
+  </template>
+</interface>
