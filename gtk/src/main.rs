@@ -1,8 +1,9 @@
 use adw::prelude::*;
 use cloudsend_shared::client::types::subscription::SendMessage;
+use cloudsend_shared::session::DownloadProgress;
 use gtk::{gio, glib};
 
-use crate::receive::ReceiveScreen;
+use crate::receive::{ReceiveScreen, TransferItem};
 
 mod setup;
 mod receive;
@@ -25,8 +26,9 @@ fn main() {
 
 pub fn main_window(app: &adw::Application) {
     let view_stack = adw::ViewStack::new();
-    
-    view_stack.add_titled_with_icon(&ReceiveScreen::new(), None, "Receive", "document-save");
+
+    let receive_screen = ReceiveScreen::new();
+    view_stack.add_titled_with_icon(&receive_screen, None, "Receive", "document-save");
     view_stack.add_titled_with_icon(&gtk::Label::builder().label("Send").build(), None, "Send", "document-send");
 
     let toolbar_view = adw::ToolbarView::builder()
@@ -66,7 +68,7 @@ pub fn main_window(app: &adw::Application) {
         glib::Propagation::Proceed
     }));
 
-    glib::spawn_future_local(glib::clone!(#[weak] window, async move {
+    glib::spawn_future_local(glib::clone!(#[weak] window, #[weak] receive_screen, async move {
         while let Ok(message) = messages.recv().await {
             let message = match message {
                 Ok(message) => message,
@@ -98,8 +100,42 @@ pub fn main_window(app: &adw::Application) {
                 if let Err(err) = session.reject_transfer(transfer_uuid).await {
                     eprintln!("failed to reject transfer: {err}");
                 }
+                continue;
             }
-            // "accept": downloading is not implemented yet, so just close the dialog.
+
+            // "accept": show an active transfer item and start downloading.
+            let item = TransferItem::new();
+            item.set_filename(&filename);
+            item.set_file_size(file_size);
+            receive_screen.set_active_transfer(&item);
+
+            let progress = session.download(transfer_uuid, filename);
+
+            // Cancelling closes the receiver, which stops the download and
+            // discards the partial file on the runtime side.
+            item.connect_cancel(glib::clone!(#[strong] progress, move || {
+                progress.close();
+            }));
+
+            glib::spawn_future_local(glib::clone!(
+                #[weak] receive_screen,
+                #[strong] item,
+                async move {
+                    loop {
+                        match progress.recv().await {
+                            Ok(Ok(DownloadProgress::Advanced(done))) => item.set_progress(done),
+                            Ok(Ok(DownloadProgress::Finished)) => break,
+                            Ok(Err(err)) => {
+                                eprintln!("download failed: {err}");
+                                break;
+                            }
+                            // Channel closed: the transfer was cancelled.
+                            Err(_) => break,
+                        }
+                    }
+                    receive_screen.clear_active_transfer();
+                }
+            ));
         }
     }));
 

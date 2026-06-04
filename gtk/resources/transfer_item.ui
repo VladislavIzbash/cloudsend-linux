@@ -13,8 +13,8 @@
         </object>
     </child>
     <child>
-        <object class="GtkLabel">
-            <property name="label">archlinux.iso</property>
+        <object class="GtkLabel" id="filename_label">
+            <property name="label"></property>
         </object>
     </child>
     <child>
@@ -23,12 +23,12 @@
         </object>
     </child>
     <child>
-        <object class="GtkLabel">
-            <property name="label">124 MiB / 2.1 GiB</property>
+        <object class="GtkLabel" id="size_label">
+            <property name="label"></property>
         </object>
     </child>
     <child>
-        <object class="GtkButton">
+        <object class="GtkButton" id="cancel_button">
             <property name="margin-end">12</property>
             <style>
                 <class name="flat" />

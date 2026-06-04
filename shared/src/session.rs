@@ -1,3 +1,4 @@
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use async_channel::{Receiver, Sender};
@@ -8,6 +9,14 @@ use uuid::Uuid;
 
 use crate::runtime;
 use crate::state::AppState;
+
+/// An update emitted while a file transfer is being downloaded.
+pub enum DownloadProgress {
+    /// Total number of bytes written to disk so far.
+    Advanced(u64),
+    /// The whole file has been received and flushed to disk.
+    Finished,
+}
 
 /// A shared handle to this device's cloudsend client.
 ///
@@ -61,6 +70,89 @@ impl Session {
         crate::spawn_on_runtime(async move { client.reject_file_transfer(transfer_uuid).await })
             .await
     }
+
+    /// Starts downloading an accepted file transfer on the shared runtime,
+    /// streaming it to `filename` in the user's downloads directory and
+    /// returning a receiver of [`DownloadProgress`] updates the UI can poll.
+    ///
+    /// The download is cancelled by closing (or dropping) the returned receiver:
+    /// the transfer stops and the partially written file is removed. A final
+    /// `Err` is delivered if the download fails, after which the channel closes.
+    pub fn download(
+        &self,
+        transfer_uuid: Uuid,
+        filename: String,
+    ) -> Receiver<eyre::Result<DownloadProgress>> {
+        let (tx, rx) = async_channel::unbounded();
+        let client = Arc::clone(&self.client);
+        runtime().spawn(async move {
+            if let Err(err) = download_to_file(&client, transfer_uuid, &filename, &tx).await {
+                let _ = tx.send(Err(err)).await;
+            }
+        });
+        rx
+    }
+}
+
+/// Resolves the on-disk destination for `filename` inside the user's downloads
+/// directory, using only its file-name component so a malicious sender cannot
+/// escape the directory with a relative or absolute path.
+fn download_path(filename: &str) -> eyre::Result<PathBuf> {
+    let dir = dirs::download_dir()
+        .ok_or_else(|| eyre::eyre!("could not determine the downloads directory"))?;
+    let name = Path::new(filename)
+        .file_name()
+        .ok_or_else(|| eyre::eyre!("invalid file name: {filename}"))?;
+    Ok(dir.join(name))
+}
+
+async fn download_to_file(
+    client: &CloudsendClient,
+    transfer_uuid: Uuid,
+    filename: &str,
+    tx: &Sender<eyre::Result<DownloadProgress>>,
+) -> eyre::Result<()> {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+
+    let path = download_path(filename)?;
+    let reader = client.download(transfer_uuid).await?;
+    tokio::pin!(reader);
+
+    let mut file = tokio::fs::File::create(&path).await?;
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut done: u64 = 0;
+
+    loop {
+        tokio::select! {
+            // Stop promptly when the UI cancels by closing the receiver.
+            _ = tx.closed() => {
+                discard_partial(file, &path).await;
+                return Ok(());
+            }
+            read = reader.read(&mut buf) => {
+                let n = read?;
+                if n == 0 {
+                    break;
+                }
+                file.write_all(&buf[..n]).await?;
+                done += n as u64;
+                if tx.send(Ok(DownloadProgress::Advanced(done))).await.is_err() {
+                    discard_partial(file, &path).await;
+                    return Ok(());
+                }
+            }
+        }
+    }
+
+    file.flush().await?;
+    let _ = tx.send(Ok(DownloadProgress::Finished)).await;
+    Ok(())
+}
+
+/// Closes and deletes a partially downloaded file after a cancellation.
+async fn discard_partial(file: tokio::fs::File, path: &Path) {
+    drop(file);
+    let _ = tokio::fs::remove_file(path).await;
 }
 
 async fn forward_messages(

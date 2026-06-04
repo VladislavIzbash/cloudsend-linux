@@ -11,7 +11,12 @@ use crate::receive::transfer::TransferItem;
 
 #[derive(Debug, Default, CompositeTemplate)]
 #[template(resource = "/receive_screen.ui")]
-pub struct ReceiveScreen;
+pub struct ReceiveScreen {
+    #[template_child]
+    pub active_label: TemplateChild<gtk::Label>,
+    #[template_child]
+    pub active_list: TemplateChild<gtk::ListBox>,
+}
 
 #[glib::object_subclass]
 impl ObjectSubclass for ReceiveScreen {
