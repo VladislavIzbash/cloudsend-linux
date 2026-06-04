@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "shared",
+    "qt",
+    "gtk",
+]
+resolver = "2"

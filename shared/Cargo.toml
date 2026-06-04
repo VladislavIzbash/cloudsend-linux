@@ -1,0 +1,10 @@
+[package]
+name = "cloudsend-shared"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+async-channel = "2.5.0"
+tokio = { version = "1.48.0", features = ["full"] }
+cloudsend-client = { path = "../../cloudsend/client" }
+eyre = "0.6"
