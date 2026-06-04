@@ -3,10 +3,12 @@ use std::sync::OnceLock;
 
 use tokio::runtime::Runtime;
 
+pub mod session;
 pub mod setup;
 mod state;
 
 pub use cloudsend_client as client;
+pub use session::Session;
 
 /// Whether initial setup has already completed, i.e. persisted state exists on
 /// disk. A failure to read the state is treated as "not set up".

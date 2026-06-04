@@ -172,6 +172,7 @@ dependencies = [
  "cloudsend-client",
  "dirs",
  "eyre",
+ "futures-util",
  "serde",
  "serde_json",
  "tokio",

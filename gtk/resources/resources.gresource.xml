@@ -2,5 +2,6 @@
 <gresources>
   <gresource prefix="/">
     <file compressed="true" preprocess="xml-stripblanks">setup_window.ui</file>
+    <file compressed="true" preprocess="xml-stripblanks">receive_screen.ui</file>
   </gresource>
 </gresources>
