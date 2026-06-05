@@ -29,7 +29,7 @@
     </child>
     <child>
       <object class="GtkLabel">
-        <property name="label">Completed</property>
+        <property name="label">Recent</property>
         <property name="halign">start</property>
         <style>
           <class name="heading"/>

@@ -7,6 +7,7 @@ use cloudsend_client::types::subscription::SendMessage;
 use futures_util::StreamExt as _;
 use uuid::Uuid;
 
+use crate::history::{self, TransferStatus};
 use crate::runtime;
 use crate::state::AppState;
 
@@ -106,28 +107,68 @@ fn download_path(filename: &str) -> eyre::Result<PathBuf> {
     Ok(dir.join(name))
 }
 
+/// How a download ended, used to decide whether (and how) to record it.
+enum Transferred {
+    /// The whole file arrived and was flushed to disk.
+    Completed,
+    /// The UI cancelled by closing or dropping the receiver.
+    Cancelled,
+}
+
 async fn download_to_file(
     client: &CloudsendClient,
     transfer_uuid: Uuid,
     filename: &str,
     tx: &Sender<eyre::Result<DownloadProgress>>,
 ) -> eyre::Result<()> {
+    let path = download_path(filename)?;
+    // Tracked across `stream_to_file` so we still know how much was written when
+    // it returns early with an error.
+    let mut done: u64 = 0;
+    let result = stream_to_file(client, transfer_uuid, &path, tx, &mut done).await;
+
+    match &result {
+        Ok(Transferred::Completed) => {
+            history::record_finished(filename, &path, TransferStatus::Success, done);
+            let _ = tx.send(Ok(DownloadProgress::Finished)).await;
+        }
+        // An explicit cancellation leaves no trace in the history.
+        Ok(Transferred::Cancelled) => {}
+        Err(_) => {
+            // The file (if any) is already closed; drop the partial download so
+            // a failed transfer leaves nothing behind on disk.
+            let _ = tokio::fs::remove_file(&path).await;
+            history::record_finished(filename, &path, TransferStatus::Error, done);
+        }
+    }
+
+    result.map(|_| ())
+}
+
+/// Streams the transfer to `path`, reporting progress over `tx` and counting
+/// bytes into `done`. Returns whether the file completed or the UI cancelled;
+/// any I/O or network failure is returned as an error.
+async fn stream_to_file(
+    client: &CloudsendClient,
+    transfer_uuid: Uuid,
+    path: &Path,
+    tx: &Sender<eyre::Result<DownloadProgress>>,
+    done: &mut u64,
+) -> eyre::Result<Transferred> {
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
-    let path = download_path(filename)?;
     let reader = client.download(transfer_uuid).await?;
     tokio::pin!(reader);
 
-    let mut file = tokio::fs::File::create(&path).await?;
+    let mut file = tokio::fs::File::create(path).await?;
     let mut buf = vec![0u8; 64 * 1024];
-    let mut done: u64 = 0;
 
     loop {
         tokio::select! {
             // Stop promptly when the UI cancels by closing the receiver.
             _ = tx.closed() => {
-                discard_partial(file, &path).await;
-                return Ok(());
+                discard_partial(file, path).await;
+                return Ok(Transferred::Cancelled);
             }
             read = reader.read(&mut buf) => {
                 let n = read?;
@@ -135,18 +176,17 @@ async fn download_to_file(
                     break;
                 }
                 file.write_all(&buf[..n]).await?;
-                done += n as u64;
-                if tx.send(Ok(DownloadProgress::Advanced(done))).await.is_err() {
-                    discard_partial(file, &path).await;
-                    return Ok(());
+                *done += n as u64;
+                if tx.send(Ok(DownloadProgress::Advanced(*done))).await.is_err() {
+                    discard_partial(file, path).await;
+                    return Ok(Transferred::Cancelled);
                 }
             }
         }
     }
 
     file.flush().await?;
-    let _ = tx.send(Ok(DownloadProgress::Finished)).await;
-    Ok(())
+    Ok(Transferred::Completed)
 }
 
 /// Closes and deletes a partially downloaded file after a cancellation.

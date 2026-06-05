@@ -5,3 +5,11 @@ members = [
     "gtk",
 ]
 resolver = "2"
+
+[workspace.dependencies]
+async-channel = "2.5"
+uuid = "1.19"
+
+[profile.release]
+lto = true
+strip = true
