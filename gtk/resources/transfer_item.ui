@@ -28,6 +28,13 @@
         </object>
     </child>
     <child>
+        <object class="GtkImage" id="status_icon">
+            <property name="visible">false</property>
+            <property name="margin-end">12</property>
+            <property name="icon-size">large</property>
+        </object>
+    </child>
+    <child>
         <object class="GtkButton" id="cancel_button">
             <property name="margin-end">12</property>
             <style>

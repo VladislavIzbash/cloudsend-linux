@@ -10,9 +10,30 @@ glib::wrapper! {
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget, gtk::Orientable;
 }
 
+/// Whether a [`TransferItem`] is shown for a transfer in progress or for a
+/// finished one in the history list.
+pub enum TransferKind {
+    /// In progress: shows a working cancel button and a progress overlay.
+    Active,
+    /// Finished: shows a success/error status icon in place of the cancel
+    /// button and no progress overlay.
+    Completed { success: bool },
+}
+
 impl TransferItem {
-    pub fn new() -> Self {
-        glib::Object::builder().build()
+    pub fn new(kind: TransferKind) -> Self {
+        let item: Self = glib::Object::builder().build();
+        if let TransferKind::Completed { success } = kind {
+            let imp = item.imp();
+            imp.cancel_button.set_visible(false);
+            imp.status_icon.set_icon_name(Some(if success {
+                "emblem-ok-symbolic"
+            } else {
+                "dialog-error-symbolic"
+            }));
+            imp.status_icon.set_visible(true);
+        }
+        item
     }
 
     /// Sets the displayed file name and derives a matching type icon from it.

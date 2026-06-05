@@ -18,6 +18,8 @@ pub struct TransferItem {
     pub size_label: TemplateChild<gtk::Label>,
     #[template_child]
     pub cancel_button: TemplateChild<gtk::Button>,
+    #[template_child]
+    pub status_icon: TemplateChild<gtk::Image>,
 
     pub file_size: Cell<u64>,
     pub bytes_done: Cell<u64>,

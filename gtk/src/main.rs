@@ -5,7 +5,7 @@ use cloudsend_shared::session::DownloadProgress;
 use gtk::{gio, glib};
 use uuid::Uuid;
 
-use crate::receive::{ReceiveScreen, TransferItem};
+use crate::receive::{ReceiveScreen, TransferItem, TransferKind};
 
 mod receive;
 mod setup;
@@ -28,6 +28,7 @@ fn main() {
 
 pub fn main_window(app: &adw::Application) {
     let receive_screen = ReceiveScreen::new();
+    receive_screen.reload_history();
     let window = build_window(app, &receive_screen);
 
     let session = match Session::from_saved_state() {
@@ -157,7 +158,7 @@ fn start_download(
     filename: String,
     file_size: u64,
 ) {
-    let item = TransferItem::new();
+    let item = TransferItem::new(TransferKind::Active);
     item.set_filename(&filename);
     item.set_file_size(file_size);
     receive_screen.set_active_transfer(&item);
@@ -193,6 +194,8 @@ fn start_download(
                 }
             }
             receive_screen.clear_active_transfer();
+            // A finished transfer (success or error) was just recorded; refresh.
+            receive_screen.reload_history();
         }
     ));
 }
