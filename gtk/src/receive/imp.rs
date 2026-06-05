@@ -1,7 +1,7 @@
 use std::cell::OnceCell;
 
+use adw::prelude::*;
 use adw::subclass::prelude::*;
-use gtk::prelude::*;
 use gtk::{CompositeTemplate, TemplateChild, gio, glib};
 
 use crate::receive::history::HistoryEntry;
@@ -61,15 +61,56 @@ impl ObjectImpl for ReceiveScreen {
             });
             item.set_filename(&entry.filename());
             item.set_file_size(entry.size());
+            item.set_timestamp(entry.completed_at());
             list_item.set_child(Some(&item));
         });
 
         self.history_list.set_factory(Some(&factory));
         self.history_list
             .set_model(Some(&gtk::NoSelection::new(Some(model.clone()))));
+
+        // Open the activated row's file in its associated app via the OpenURI
+        // portal (the native GNOME way), using the path recorded in the history.
+        self.history_list.connect_activate(|list_view, position| {
+            let Some(entry) = list_view
+                .model()
+                .and_then(|model| model.item(position))
+                .and_downcast::<HistoryEntry>()
+            else {
+                return;
+            };
+
+            let path = entry.path();
+            let parent = list_view.root().and_downcast::<gtk::Window>();
+            let file = gio::File::for_path(&path);
+
+            if !file.query_exists(gio::Cancellable::NONE) {
+                show_error_dialog(
+                    parent.as_ref(),
+                    "Could not open file",
+                    &format!("{} no longer exists.", path.display()),
+                );
+                return;
+            }
+
+            // Launch the file's default ("preferred") app directly, rather than
+            // the portal chooser a FileLauncher would pop up.
+            let context = list_view.display().app_launch_context();
+            if let Err(err) = gio::AppInfo::launch_default_for_uri(&file.uri(), Some(&context)) {
+                show_error_dialog(parent.as_ref(), "Could not open file", &err.to_string());
+            }
+        });
+
         let _ = self.history_model.set(model);
     }
 }
 
 impl WidgetImpl for ReceiveScreen {}
 impl BinImpl for ReceiveScreen {}
+
+/// Shows a simple error dialog parented to `parent`.
+fn show_error_dialog(parent: Option<&gtk::Window>, heading: &str, body: &str) {
+    let dialog = adw::AlertDialog::new(Some(heading), Some(body));
+    dialog.add_response("ok", "OK");
+    dialog.present(parent);
+}

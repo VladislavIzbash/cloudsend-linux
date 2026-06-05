@@ -42,8 +42,16 @@
               </object>
             </child>
             <child>
-              <object class="GtkListView" id="history_list">
-                <property name="single-click-activate">false</property>
+              <object class="GtkListBox">
+                <property name="selection-mode">none</property>
+                <style>
+                  <class name="boxed-list"/>
+                </style>
+                <child>
+                  <object class="GtkListView" id="history_list">
+                    <property name="single-click-activate">true</property>
+                  </object>
+                </child>
               </object>
             </child>
           </object>

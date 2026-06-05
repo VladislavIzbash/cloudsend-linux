@@ -26,11 +26,14 @@ impl TransferItem {
         if let TransferKind::Completed { success } = kind {
             let imp = item.imp();
             imp.cancel_button.set_visible(false);
-            imp.status_icon.set_icon_name(Some(if success {
-                "emblem-ok-symbolic"
+            imp.size_label.set_visible(false);
+
+            if success {
+                imp.status_icon.set_icon_name(Some("document-open-symbolic"));
             } else {
-                "dialog-error-symbolic"
-            }));
+                imp.status_icon.set_icon_name(Some("mail-mark-junk-symbolic"));
+                imp.status_icon.add_css_class("error");
+            }
             imp.status_icon.set_visible(true);
         }
         item
@@ -44,6 +47,18 @@ impl TransferItem {
         let (content_type, _) = gio::content_type_guess(Some(filename), None);
         let icon = gio::content_type_get_icon(&content_type);
         imp.icon.set_from_gicon(&icon);
+    }
+
+    /// Shows `unix_secs` (seconds since the Unix epoch) as a caption under the
+    /// file name, rendered in the current locale's regional date/time format.
+    pub fn set_timestamp(&self, unix_secs: u64) {
+        let imp = self.imp();
+        let text = glib::DateTime::from_unix_local(unix_secs as i64)
+            .and_then(|dt| dt.format("%c"))
+            .map(|text| text.to_string())
+            .unwrap_or_default();
+        imp.timestamp_label.set_label(&text);
+        imp.timestamp_label.set_visible(true);
     }
 
     /// Sets the total file size, both as the displayed label and as the

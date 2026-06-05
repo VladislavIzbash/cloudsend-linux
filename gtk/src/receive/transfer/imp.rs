@@ -15,6 +15,8 @@ pub struct TransferItem {
     #[template_child]
     pub filename_label: TemplateChild<gtk::Label>,
     #[template_child]
+    pub timestamp_label: TemplateChild<gtk::Label>,
+    #[template_child]
     pub size_label: TemplateChild<gtk::Label>,
     #[template_child]
     pub cancel_button: TemplateChild<gtk::Button>,

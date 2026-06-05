@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use cloudsend_shared::history::{TransferRecord, TransferStatus};
 use gtk::glib;
 use gtk::subclass::prelude::ObjectSubclassIsExt as _;
@@ -47,6 +49,14 @@ impl HistoryEntry {
 
     pub fn size(&self) -> u64 {
         self.record().size
+    }
+
+    pub fn completed_at(&self) -> u64 {
+        self.record().completed_at
+    }
+
+    pub fn path(&self) -> PathBuf {
+        self.record().path.clone()
     }
 
     pub fn is_success(&self) -> bool {

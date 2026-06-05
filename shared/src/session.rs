@@ -160,6 +160,11 @@ async fn stream_to_file(
     let reader = client.download(transfer_uuid).await?;
     tokio::pin!(reader);
 
+    if tokio::fs::try_exists(path).await? {
+        return Err(eyre::eyre!("File at {} already exists", path.display()));
+    }
+
+
     let mut file = tokio::fs::File::create(path).await?;
     let mut buf = vec![0u8; 64 * 1024];
 
