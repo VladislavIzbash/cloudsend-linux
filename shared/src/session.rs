@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use async_channel::{Receiver, Sender};
 use cloudsend_client::CloudsendClient;
+use cloudsend_client::types::devices::DeviceResponse;
 use cloudsend_client::types::subscription::SendMessage;
 use futures_util::StreamExt as _;
 use uuid::Uuid;
@@ -62,6 +63,19 @@ impl Session {
             }
         });
         rx
+    }
+
+    /// Lists the other devices registered on the account, driving the request
+    /// on the shared runtime and awaiting the result from the caller's own
+    /// executor. Each entry carries the device name and whether it is online.
+    ///
+    /// This device itself is filtered out, since you cannot send a file to it.
+    pub async fn list_devices(&self) -> eyre::Result<Vec<DeviceResponse>> {
+        let client = Arc::clone(&self.client);
+        let device_uuid = self.device_uuid;
+        let mut devices = crate::spawn_on_runtime(async move { client.list_devices().await }).await?;
+        devices.retain(|device| device.uuid != device_uuid);
+        Ok(devices)
     }
 
     /// Rejects an incoming file transfer, driving the request on the shared

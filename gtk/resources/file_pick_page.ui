@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <template class="FilePickPage" parent="AdwNavigationPage">
+    <property name="title">Send File</property>
+    <property name="tag">file-pick</property>
+    <property name="child">
+      <object class="AdwToolbarView">
+        <child type="top">
+          <object class="AdwHeaderBar">
+            <!-- Window controls live on the outer header bar; the back button
+                 is added here automatically by the navigation view. -->
+            <property name="show-start-title-buttons">false</property>
+            <property name="show-end-title-buttons">false</property>
+          </object>
+        </child>
+
+        <property name="content">
+          <!-- The whole status page is the drop zone; `.drag-hover` is toggled
+               on it while a drag hovers (see ensure_dnd_css). -->
+          <object class="AdwStatusPage" id="drop_area">
+            <property name="icon-name">document-send-symbolic</property>
+            <property name="title">Drag a File Here</property>
+            <property name="description">or choose one from your computer</property>
+            <property name="child">
+              <object class="GtkButton" id="choose_button">
+                <property name="label">Choose File…</property>
+                <property name="halign">center</property>
+                <style>
+                  <class name="pill"/>
+                  <class name="suggested-action"/>
+                </style>
+              </object>
+            </property>
+            <style>
+              <class name="drop-zone"/>
+            </style>
+          </object>
+        </property>
+      </object>
+    </property>
+  </template>
+</interface>

@@ -6,8 +6,10 @@ use gtk::{gio, glib};
 use uuid::Uuid;
 
 use crate::receive::{ReceiveScreen, TransferItem, TransferKind};
+use crate::send::SendScreen;
 
 mod receive;
+mod send;
 mod setup;
 
 const APP_ID: &str = "ru.vizbash.cloudsend";
@@ -29,7 +31,8 @@ fn main() {
 pub fn main_window(app: &adw::Application) {
     let receive_screen = ReceiveScreen::new();
     receive_screen.reload_history();
-    let window = build_window(app, &receive_screen);
+    let send_screen = SendScreen::new();
+    let window = build_window(app, &receive_screen, &send_screen);
 
     let session = match Session::from_saved_state() {
         Ok(session) => session,
@@ -39,6 +42,8 @@ pub fn main_window(app: &adw::Application) {
             return;
         }
     };
+
+    send_screen.set_session(session.clone());
 
     let messages = session.listen();
     window.connect_close_request(glib::clone!(
@@ -73,15 +78,14 @@ pub fn main_window(app: &adw::Application) {
     window.present();
 }
 
-fn build_window(app: &adw::Application, receive_screen: &ReceiveScreen) -> adw::ApplicationWindow {
+fn build_window(
+    app: &adw::Application,
+    receive_screen: &ReceiveScreen,
+    send_screen: &SendScreen,
+) -> adw::ApplicationWindow {
     let view_stack = adw::ViewStack::new();
     view_stack.add_titled_with_icon(receive_screen, None, "Receive", "document-save");
-    view_stack.add_titled_with_icon(
-        &gtk::Label::builder().label("Send").build(),
-        None,
-        "Send",
-        "document-send",
-    );
+    view_stack.add_titled_with_icon(send_screen, None, "Send", "document-send");
 
     let toolbar_view = adw::ToolbarView::builder().content(&view_stack).build();
     toolbar_view.add_top_bar(
@@ -99,7 +103,7 @@ fn build_window(app: &adw::Application, receive_screen: &ReceiveScreen) -> adw::
         .application(app)
         .title("File Transfer")
         .default_width(500)
-        .default_height(400)
+        .default_height(500)
         .content(&toolbar_view)
         .build()
 }

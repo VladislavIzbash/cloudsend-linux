@@ -54,12 +54,12 @@ impl TransferItem {
     pub fn set_timestamp(&self, unix_secs: u64) {
         let imp = self.imp();
         let text = glib::DateTime::from_unix_local(unix_secs as i64)
-            .and_then(|dt| dt.format("%c"))
+            .and_then(|dt| dt.format("%d %b %R"))
             .map(|text| text.to_string())
             .unwrap_or_default();
         imp.timestamp_label.set_label(&text);
         imp.timestamp_label.set_visible(true);
-    }
+    }   
 
     /// Sets the total file size, both as the displayed label and as the
     /// denominator of the progress bar drawn behind the row.

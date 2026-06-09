@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <template class="SendScreen" parent="AdwBin">
+    <child>
+      <!-- The flow's screens are pushed onto this view, which slides them in
+           with a back button. The device-select page below is its root. -->
+      <object class="AdwNavigationView" id="nav_view">
+        <child>
+          <object class="AdwNavigationPage">
+            <property name="title">Select Device</property>
+            <property name="tag">device-select</property>
+            <property name="child">
+              <object class="AdwToolbarView">
+                <child type="top">
+                  <object class="AdwHeaderBar">
+                    <!-- Window controls live on the outer header bar; this
+                         nested one only carries the page's own actions. -->
+                    <property name="show-start-title-buttons">false</property>
+                    <property name="show-end-title-buttons">false</property>
+                    <child type="end">
+                      <object class="GtkButton" id="refresh_button">
+                        <property name="icon-name">view-refresh-symbolic</property>
+                        <property name="tooltip-text">Refresh</property>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+
+                <property name="content">
+                  <!-- Crossfade swaps the page's state in place; it does not
+                       affect navigating to the next screen, which slides. -->
+                  <object class="GtkStack" id="stack">
+                    <property name="transition-type">crossfade</property>
+
+                    <child>
+                      <object class="GtkStackPage">
+                        <property name="name">loading</property>
+                        <property name="child">
+                          <object class="AdwSpinner">
+                            <property name="halign">center</property>
+                            <property name="valign">center</property>
+                            <property name="width-request">32</property>
+                            <property name="height-request">32</property>
+                          </object>
+                        </property>
+                      </object>
+                    </child>
+
+                    <child>
+                      <object class="GtkStackPage">
+                        <property name="name">error</property>
+                        <property name="child">
+                          <object class="AdwStatusPage" id="error_page">
+                            <property name="icon-name">network-error-symbolic</property>
+                            <property name="title">Could Not Load Devices</property>
+                            <property name="child">
+                              <object class="GtkButton" id="retry_button">
+                                <property name="label">Try Again</property>
+                                <property name="halign">center</property>
+                                <style>
+                                  <class name="pill"/>
+                                  <class name="suggested-action"/>
+                                </style>
+                              </object>
+                            </property>
+                          </object>
+                        </property>
+                      </object>
+                    </child>
+
+                    <child>
+                      <object class="GtkStackPage">
+                        <property name="name">empty</property>
+                        <property name="child">
+                          <object class="AdwStatusPage">
+                            <property name="icon-name">network-workgroup-symbolic</property>
+                            <property name="title">No Devices</property>
+                            <property name="description">No other devices are registered on your account.</property>
+                          </object>
+                        </property>
+                      </object>
+                    </child>
+
+                    <child>
+                      <object class="GtkStackPage">
+                        <property name="name">list</property>
+                        <property name="child">
+                          <object class="GtkScrolledWindow">
+                            <property name="hscrollbar-policy">never</property>
+                            <property name="child">
+                              <object class="GtkBox">
+                                <property name="orientation">vertical</property>
+                                <property name="margin-top">16</property>
+                                <property name="margin-bottom">16</property>
+                                <property name="margin-start">16</property>
+                                <property name="margin-end">16</property>
+                                <child>
+                                  <object class="GtkListBox" id="device_list">
+                                    <property name="selection-mode">none</property>
+                                    <property name="valign">start</property>
+                                    <style>
+                                      <class name="boxed-list"/>
+                                    </style>
+                                  </object>
+                                </child>
+                              </object>
+                            </property>
+                          </object>
+                        </property>
+                      </object>
+                    </child>
+                  </object>
+                </property>
+              </object>
+            </property>
+          </object>
+        </child>
+      </object>
+    </child>
+  </template>
+</interface>
