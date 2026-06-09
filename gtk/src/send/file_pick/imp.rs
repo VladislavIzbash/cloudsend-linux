@@ -1,9 +1,8 @@
-use std::cell::OnceCell;
+use std::cell::RefCell;
 
 use adw::subclass::prelude::*;
 use gtk::prelude::*;
-use gtk::{CompositeTemplate, TemplateChild, glib};
-use uuid::Uuid;
+use gtk::{CompositeTemplate, TemplateChild, gio, glib};
 
 #[derive(Default, CompositeTemplate)]
 #[template(resource = "/file_pick_page.ui")]
@@ -13,8 +12,8 @@ pub struct FilePickPage {
     #[template_child]
     pub choose_button: TemplateChild<gtk::Button>,
 
-    // The device the picked file will be sent to, set once at construction.
-    pub device_uuid: OnceCell<Uuid>,
+    // Invoked with the file the user picked, by drop or by the chooser.
+    pub on_file_chosen: RefCell<Option<Box<dyn Fn(gio::File)>>>,
 }
 
 #[glib::object_subclass]

@@ -1,14 +1,16 @@
 mod file_pick;
 mod imp;
+mod transfer;
 
 use adw::prelude::*;
 use cloudsend_shared::Session;
 use cloudsend_shared::client::types::devices::DeviceResponse;
-use gtk::glib;
 use gtk::subclass::prelude::ObjectSubclassIsExt as _;
+use gtk::{gio, glib};
 use uuid::Uuid;
 
 use self::file_pick::FilePickPage;
+use self::transfer::TransferPage;
 
 glib::wrapper! {
     pub struct SendScreen(ObjectSubclass<imp::SendScreen>)
@@ -82,8 +84,25 @@ impl SendScreen {
     /// Activating a device slides in the file-pick page for it, the second step
     /// of the send flow.
     fn select_device(&self, device_uuid: Uuid, device_name: &str) {
-        let page = FilePickPage::new(device_uuid, device_name);
+        let page = FilePickPage::new(device_name);
+        let device_name = device_name.to_owned();
+        page.connect_file_chosen(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            move |file| this.start_transfer(device_uuid, &device_name, file)
+        ));
         self.imp().nav_view.push(&page);
+    }
+
+    /// Picking a file slides in the transfer page and starts the upload, the
+    /// final step of the send flow.
+    fn start_transfer(&self, target_uuid: Uuid, device_name: &str, file: gio::File) {
+        let Some(session) = self.imp().session.get().cloned() else {
+            return;
+        };
+        let page = TransferPage::new();
+        self.imp().nav_view.push(&page);
+        page.begin(session, target_uuid, device_name, file);
     }
 
     /// Shows the error state with `message` as its description.

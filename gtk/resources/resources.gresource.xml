@@ -5,6 +5,7 @@
     <file compressed="true" preprocess="xml-stripblanks">receive_screen.ui</file>
     <file compressed="true" preprocess="xml-stripblanks">send_screen.ui</file>
     <file compressed="true" preprocess="xml-stripblanks">file_pick_page.ui</file>
+    <file compressed="true" preprocess="xml-stripblanks">transfer_page.ui</file>
     <file compressed="true" preprocess="xml-stripblanks">transfer_item.ui</file>
   </gresource>
 </gresources>

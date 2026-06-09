@@ -6,6 +6,7 @@ use tokio::runtime::Runtime;
 pub mod history;
 pub mod session;
 pub mod setup;
+mod speed;
 mod state;
 
 pub use cloudsend_client as client;

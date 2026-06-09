@@ -3,7 +3,6 @@ mod imp;
 use adw::prelude::*;
 use gtk::subclass::prelude::ObjectSubclassIsExt as _;
 use gtk::{gdk, gio, glib};
-use uuid::Uuid;
 
 glib::wrapper! {
     pub struct FilePickPage(ObjectSubclass<imp::FilePickPage>)
@@ -12,13 +11,16 @@ glib::wrapper! {
 }
 
 impl FilePickPage {
-    /// Builds the page for sending a file to `device_uuid`, titling it with the
-    /// device's name.
-    pub fn new(device_uuid: Uuid, device_name: &str) -> Self {
+    /// Builds the page, titled with the target device's name.
+    pub fn new(device_name: &str) -> Self {
         let page: Self = glib::Object::builder().build();
-        let _ = page.imp().device_uuid.set(device_uuid);
         page.set_title(device_name);
         page
+    }
+
+    /// Registers `f` to run with the file the user picks (by drop or chooser).
+    pub fn connect_file_chosen<F: Fn(gio::File) + 'static>(&self, f: F) {
+        self.imp().on_file_chosen.replace(Some(Box::new(f)));
     }
 
     /// Opens the system file chooser, forwarding the picked file to the same
@@ -68,11 +70,12 @@ impl FilePickPage {
         ensure_dnd_css();
     }
 
-    /// Hook for the chosen file. Step three of the flow will push the transfer
-    /// page here with the file and the target device.
+    /// Forwards the chosen file to the registered handler, which moves the flow
+    /// on to the transfer page.
     fn file_chosen(&self, file: &gio::File) {
-        // TODO: replaced by the transfer screen in step three.
-        eprintln!("file chosen: {:?}", file.path());
+        if let Some(callback) = self.imp().on_file_chosen.borrow().as_ref() {
+            callback(file.clone());
+        }
     }
 }
 

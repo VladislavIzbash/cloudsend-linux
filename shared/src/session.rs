@@ -4,12 +4,14 @@ use std::sync::Arc;
 use async_channel::{Receiver, Sender};
 use cloudsend_client::CloudsendClient;
 use cloudsend_client::types::devices::DeviceResponse;
-use cloudsend_client::types::subscription::SendMessage;
+use cloudsend_client::types::subscription::{SendMessage, SendRequest};
 use futures_util::StreamExt as _;
+use tokio_util::io::InspectReader;
 use uuid::Uuid;
 
 use crate::history::{self, TransferStatus};
 use crate::runtime;
+use crate::speed::SpeedMeter;
 use crate::state::AppState;
 
 /// An update emitted while a file transfer is being downloaded.
@@ -17,6 +19,18 @@ pub enum DownloadProgress {
     /// Total number of bytes written to disk so far.
     Advanced(u64),
     /// The whole file has been received and flushed to disk.
+    Finished,
+}
+
+/// An update emitted while a file is being sent to another device.
+pub enum UploadProgress {
+    /// The recipient accepted the transfer; the file has begun uploading. Until
+    /// this arrives the upload is still waiting on the recipient.
+    Accepted,
+    /// Progress streaming the file: total bytes sent so far and the current
+    /// rate in bytes per second.
+    Advanced { sent: u64, speed: u64 },
+    /// The whole file has been uploaded.
     Finished,
 }
 
@@ -107,6 +121,85 @@ impl Session {
         });
         rx
     }
+
+    /// Sends the file at `path` to `target_uuid` on the shared runtime, returning
+    /// a receiver of [`UploadProgress`] updates the UI can poll.
+    ///
+    /// Sending happens in two phases. First the transfer is registered with the
+    /// server, which blocks until the recipient accepts — an [`UploadProgress::Accepted`]
+    /// is emitted once they do. Then the file contents are streamed, emitting
+    /// [`UploadProgress::Advanced`] as bytes go out and finally [`UploadProgress::Finished`].
+    /// A final `Err` is delivered if any phase fails (including the recipient
+    /// rejecting), after which the channel closes.
+    pub fn send_file(
+        &self,
+        target_uuid: Uuid,
+        path: PathBuf,
+        filename: String,
+        file_size: u64,
+    ) -> Receiver<eyre::Result<UploadProgress>> {
+        let (tx, rx) = async_channel::unbounded();
+        let client = Arc::clone(&self.client);
+        let sender_uuid = self.device_uuid;
+        runtime().spawn(async move {
+            if let Err(err) =
+                upload_file(&client, sender_uuid, target_uuid, &path, filename, file_size, &tx).await
+            {
+                let _ = tx.send(Err(err)).await;
+            }
+        });
+        rx
+    }
+}
+
+async fn upload_file(
+    client: &CloudsendClient,
+    sender_uuid: Uuid,
+    target_uuid: Uuid,
+    path: &Path,
+    filename: String,
+    file_size: u64,
+    tx: &Sender<eyre::Result<UploadProgress>>,
+) -> eyre::Result<()> {
+    // Fail early with a clear error if the file can't be opened, rather than
+    // panicking later inside `make_reader`.
+    tokio::fs::File::open(path).await?;
+
+    // Phase 1: register the transfer. This resolves once the recipient accepts;
+    // a rejection, timeout, or offline target comes back as an error.
+    let request = SendRequest::File {
+        filename,
+        file_size,
+    };
+    let response = client.send(sender_uuid, target_uuid, request).await?;
+    let transfer_uuid = response
+        .transfer_uuid
+        .ok_or_else(|| eyre::eyre!("server did not return a transfer id"))?;
+    let _ = tx.send(Ok(UploadProgress::Accepted)).await;
+
+    // Phase 2: stream the file, reporting bytes sent as they are read. The
+    // reader is rebuilt from scratch on each call so that a mid-request token
+    // refresh restarts cleanly from the beginning of the file.
+    let path = path.to_owned();
+    let upload_tx = tx.clone();
+    client
+        .upload(transfer_uuid, move || {
+            let file = std::fs::File::open(&path)
+                .expect("file was readable moments ago but vanished mid-transfer");
+            let chunk_tx = upload_tx.clone();
+            let _ = chunk_tx.try_send(Ok(UploadProgress::Advanced { sent: 0, speed: 0 }));
+            let mut sent = 0u64;
+            let mut meter = SpeedMeter::new();
+            InspectReader::new(tokio::fs::File::from_std(file), move |chunk| {
+                sent += chunk.len() as u64;
+                let speed = meter.update(sent);
+                let _ = chunk_tx.try_send(Ok(UploadProgress::Advanced { sent, speed }));
+            })
+        })
+        .await?;
+
+    let _ = tx.send(Ok(UploadProgress::Finished)).await;
+    Ok(())
 }
 
 /// Resolves the on-disk destination for `filename` inside the user's downloads
