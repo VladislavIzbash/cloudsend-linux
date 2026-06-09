@@ -1,5 +1,6 @@
 mod imp;
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use adw::prelude::*;
@@ -8,6 +9,16 @@ use cloudsend_shared::session::UploadProgress;
 use gtk::subclass::prelude::ObjectSubclassIsExt as _;
 use gtk::{gio, glib};
 use uuid::Uuid;
+
+/// Everything needed to (re)start a transfer, kept so the error state can retry.
+pub struct TransferParams {
+    session: Session,
+    target_uuid: Uuid,
+    device_name: String,
+    path: PathBuf,
+    filename: String,
+    file_size: u64,
+}
 
 glib::wrapper! {
     pub struct TransferPage(ObjectSubclass<imp::TransferPage>)
@@ -20,9 +31,8 @@ impl TransferPage {
         glib::Object::builder().build()
     }
 
-    /// Starts sending `file` to `device_name` (`target_uuid`) using `session`,
-    /// driving the screen from the indeterminate "waiting" state through live
-    /// progress to a success or error result.
+    /// Starts sending `file` to `device_name` (`target_uuid`) using `session`.
+    /// Resolves the file, sets up the screen, and kicks off the upload.
     pub fn begin(&self, session: Session, target_uuid: Uuid, device_name: &str, file: gio::File) {
         let imp = self.imp();
 
@@ -41,7 +51,6 @@ impl TransferPage {
                 return;
             }
         };
-        imp.file_size.set(file_size);
 
         self.set_title(&filename);
         imp.title_label.set_markup(&format!(
@@ -49,13 +58,43 @@ impl TransferPage {
             glib::markup_escape_text(&filename),
             glib::markup_escape_text(device_name),
         ));
+
+        let _ = imp.params.set(TransferParams {
+            session,
+            target_uuid,
+            device_name: device_name.to_owned(),
+            path,
+            filename,
+            file_size,
+        });
+        self.start_upload();
+    }
+
+    /// Runs (or re-runs, on retry) the transfer described by the stored params,
+    /// from the indeterminate "waiting" state through to a result.
+    fn start_upload(&self) {
+        let imp = self.imp();
+        let Some(params) = imp.params.get() else {
+            return;
+        };
+        imp.file_size.set(params.file_size);
+
         imp.bytes_label
-            .set_label(&format!("Waiting for {device_name} to accept…"));
+            .set_label(&format!("Waiting for {} to accept…", params.device_name));
         imp.speed_label.set_label("");
+        imp.progress_bar.set_fraction(0.0);
         imp.stack.set_visible_child_name("progress");
         self.start_pulse();
 
-        let receiver = session.send_file(target_uuid, path, filename.clone(), file_size);
+        let receiver = params.session.send_file(
+            params.target_uuid,
+            params.path.clone(),
+            params.filename.clone(),
+            params.file_size,
+        );
+        imp.receiver.replace(Some(receiver.clone()));
+
+        let filename = params.filename.clone();
         glib::spawn_future_local(glib::clone!(
             #[weak(rename_to = this)]
             self,
@@ -74,12 +113,40 @@ impl TransferPage {
                             this.show_error(&err.to_string());
                             break;
                         }
-                        // Channel closed without a terminal message.
+                        // Channel closed (e.g. cancelled) without a terminal message.
                         Err(_) => break,
                     }
                 }
             }
         ));
+    }
+
+    /// Cancels the in-flight transfer by closing its stream, if one is running.
+    /// Safe to call repeatedly (e.g. from both the button and `unrealize`).
+    fn cancel(&self) {
+        if let Some(receiver) = self.imp().receiver.take() {
+            receiver.close();
+        }
+    }
+
+    /// Cancels and returns to the previous (file-pick) screen.
+    fn cancel_and_back(&self) {
+        self.cancel();
+        if let Some(nav) = self.nav_view() {
+            nav.pop();
+        }
+    }
+
+    /// Returns to the device-selection screen at the root of the flow.
+    fn return_to_devices(&self) {
+        if let Some(nav) = self.nav_view() {
+            nav.pop_to_tag("device-select");
+        }
+    }
+
+    fn nav_view(&self) -> Option<adw::NavigationView> {
+        self.ancestor(adw::NavigationView::static_type())
+            .and_downcast()
     }
 
     /// Switches from the indeterminate "waiting" bar to live progress once the
@@ -123,20 +190,16 @@ impl TransferPage {
     fn show_success(&self, filename: &str) {
         self.stop_pulse();
         let imp = self.imp();
-        imp.result_page.set_icon_name(Some("emblem-ok-symbolic"));
-        imp.result_page.set_title("File Sent");
-        imp.result_page.set_description(Some(filename));
-        imp.stack.set_visible_child_name("result");
+        imp.success_page.set_description(Some(filename));
+        imp.stack.set_visible_child_name("success");
     }
 
     /// Shows the error result with `message` and stops any animation.
     fn show_error(&self, message: &str) {
         self.stop_pulse();
         let imp = self.imp();
-        imp.result_page.set_icon_name(Some("dialog-error-symbolic"));
-        imp.result_page.set_title("Transfer Failed");
-        imp.result_page.set_description(Some(message));
-        imp.stack.set_visible_child_name("result");
+        imp.error_page.set_description(Some(message));
+        imp.stack.set_visible_child_name("error");
     }
 
     /// Begins pulsing the progress bar to show indeterminate progress while the

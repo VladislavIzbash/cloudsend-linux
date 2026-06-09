@@ -22,6 +22,10 @@ pub enum DownloadProgress {
     Finished,
 }
 
+/// The stream of progress updates returned by [`Session::send_file`]. Closing
+/// (or dropping) it cancels the transfer.
+pub type UploadReceiver = Receiver<eyre::Result<UploadProgress>>;
+
 /// An update emitted while a file is being sent to another device.
 pub enum UploadProgress {
     /// The recipient accepted the transfer; the file has begun uploading. Until
@@ -137,15 +141,22 @@ impl Session {
         path: PathBuf,
         filename: String,
         file_size: u64,
-    ) -> Receiver<eyre::Result<UploadProgress>> {
+    ) -> UploadReceiver {
         let (tx, rx) = async_channel::unbounded();
         let client = Arc::clone(&self.client);
         let sender_uuid = self.device_uuid;
         runtime().spawn(async move {
-            if let Err(err) =
-                upload_file(&client, sender_uuid, target_uuid, &path, filename, file_size, &tx).await
-            {
-                let _ = tx.send(Err(err)).await;
+            tokio::select! {
+                result =
+                    upload_file(&client, sender_uuid, target_uuid, &path, filename, file_size, &tx) =>
+                {
+                    if let Err(err) = result {
+                        let _ = tx.send(Err(err)).await;
+                    }
+                }
+                // The UI closed the receiver: dropping the upload future here
+                // aborts the in-flight request.
+                _ = tx.closed() => {}
             }
         });
         rx
