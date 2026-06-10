@@ -7,6 +7,7 @@ pub mod background;
 pub mod history;
 pub mod notify;
 pub mod session;
+pub mod settings;
 pub mod setup;
 mod speed;
 mod state;

@@ -5,6 +5,7 @@ use async_channel::{Receiver, Sender};
 use cloudsend_client::CloudsendClient;
 use cloudsend_client::types::devices::DeviceResponse;
 use cloudsend_client::types::subscription::{SendMessage, SendRequest};
+use eyre::Context as _;
 use futures_util::StreamExt as _;
 use tokio_util::io::InspectReader;
 use uuid::Uuid;
@@ -234,8 +235,11 @@ async fn upload_file(
 /// directory, using only its file-name component so a malicious sender cannot
 /// escape the directory with a relative or absolute path.
 fn download_path(filename: &str) -> eyre::Result<PathBuf> {
-    let dir = dirs::download_dir()
-        .ok_or_else(|| eyre::eyre!("could not determine the downloads directory"))?;
+    let dir = crate::settings::Settings::load().download_dir;
+    // The directory may have been typed by hand in preferences, so make sure it
+    // exists before we try to stream a file into it.
+    std::fs::create_dir_all(&dir)
+        .wrap_err_with(|| format!("failed to create downloads directory {}", dir.display()))?;
     let name = Path::new(filename)
         .file_name()
         .ok_or_else(|| eyre::eyre!("invalid file name: {filename}"))?;
@@ -257,6 +261,11 @@ async fn download_to_file(
     tx: &Sender<eyre::Result<DownloadProgress>>,
 ) -> eyre::Result<()> {
     let path = download_path(filename)?;
+
+    if tokio::fs::try_exists(&path).await? {
+        return Err(eyre::eyre!("File at {} already exists", path.display()));
+    }
+
     // Tracked across `stream_to_file` so we still know how much was written when
     // it returns early with an error.
     let mut done: u64 = 0;
@@ -294,11 +303,6 @@ async fn stream_to_file(
 
     let reader = client.download(transfer_uuid).await?;
     tokio::pin!(reader);
-
-    if tokio::fs::try_exists(path).await? {
-        return Err(eyre::eyre!("File at {} already exists", path.display()));
-    }
-
 
     let mut file = tokio::fs::File::create(path).await?;
     let mut buf = vec![0u8; 64 * 1024];

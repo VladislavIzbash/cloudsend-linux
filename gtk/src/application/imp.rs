@@ -144,6 +144,17 @@ impl CloudsendApplication {
         let (window, view_stack) =
             crate::build_window(self.obj().upcast_ref(), &receive_screen, &send_screen);
 
+        // Back the burger menu's Preferences item, also reachable via Ctrl+,.
+        let app = self.obj();
+        let preferences = gio::SimpleAction::new("preferences", None);
+        preferences.connect_activate(glib::clone!(
+            #[weak]
+            window,
+            move |_, _| crate::preferences::show(&window)
+        ));
+        app.add_action(&preferences);
+        app.set_accels_for_action("app.preferences", &["<Primary>comma"]);
+
         // Closing the window only hides it; the app keeps running in the
         // background (status icon + hold) and stays connected to receive files.
         // A Quit from the status icon is what actually exits.

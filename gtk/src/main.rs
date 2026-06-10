@@ -3,6 +3,7 @@ use cloudsend_shared::Session;
 use cloudsend_shared::client::types::subscription::SendMessage;
 use cloudsend_shared::notify::Notifier;
 use cloudsend_shared::session::DownloadProgress;
+use cloudsend_shared::settings::Settings;
 use gtk::{gio, glib};
 use uuid::Uuid;
 
@@ -14,6 +15,7 @@ use crate::send::SendScreen;
 pub(crate) use cloudsend_shared::format_size;
 
 mod application;
+mod preferences;
 mod receive;
 mod send;
 mod setup;
@@ -34,17 +36,30 @@ pub(crate) fn build_window(
     view_stack.add_titled_with_icon(receive_screen, None, "Receive", "document-save");
     view_stack.add_titled_with_icon(send_screen, None, "Send", "document-send");
 
-    let toolbar_view = adw::ToolbarView::builder().content(&view_stack).build();
-    toolbar_view.add_top_bar(
-        &adw::HeaderBar::builder()
-            .title_widget(
-                &adw::ViewSwitcher::builder()
-                    .stack(&view_stack)
-                    .policy(adw::ViewSwitcherPolicy::Wide)
-                    .build(),
-            )
+    let header = adw::HeaderBar::builder()
+        .title_widget(
+            &adw::ViewSwitcher::builder()
+                .stack(&view_stack)
+                .policy(adw::ViewSwitcherPolicy::Wide)
+                .build(),
+        )
+        .build();
+
+    // Standard GNOME primary ("hamburger") menu. Its items fire app-level
+    // actions; the accelerators for those are installed in `build_main_ui`.
+    let menu = gio::Menu::new();
+    menu.append(Some("_Preferences"), Some("app.preferences"));
+    header.pack_end(
+        &gtk::MenuButton::builder()
+            .icon_name("open-menu-symbolic")
+            .menu_model(&menu)
+            .tooltip_text("Main Menu")
+            .primary(true)
             .build(),
     );
+
+    let toolbar_view = adw::ToolbarView::builder().content(&view_stack).build();
+    toolbar_view.add_top_bar(&header);
 
     let window = adw::ApplicationWindow::builder()
         .application(app)
@@ -73,21 +88,31 @@ pub(crate) async fn handle_message(
         return;
     };
 
-    // Label the prompt with the sender's name rather than its raw uuid.
     let sender = session.device_name(sender).await;
 
-    // Running in the background: the window is hidden (the close button only
-    // hides it; the app stays alive in the tray). Don't surface a dialog there —
-    // the notification's Accept/Reject buttons come back as a `TransferDecision`
-    // on the notifier's channel, handled by the loop in `build_main_ui`, so
-    // there is nothing to await here. (`is_visible`, not `is_active`: focus state
-    // is unreliable on Wayland, but hidden-vs-shown maps exactly to our model.)
+    let auto_accept = Settings::load().auto_accept;
+
     if !window.is_visible() {
-        notifier.notify_incoming(transfer_uuid, &sender, &filename, file_size);
+        // Running in the background: with auto-accept off, the notification's
+        // Accept/Reject buttons drive the decision (handled in `build_main_ui`);
+        // with it on, skip the prompt and start straight away.
+        if auto_accept {
+            start_download(
+                window,
+                receive_screen,
+                session,
+                notifier,
+                transfer_uuid,
+                filename,
+                file_size,
+            );
+        } else {
+            notifier.notify_incoming(transfer_uuid, &sender, &filename, file_size);
+        }
         return;
     }
 
-    if !prompt_accept(window, &sender, &filename, file_size).await {
+    if !auto_accept && !prompt_accept(window, &sender, &filename, file_size).await {
         if let Err(err) = session.reject_transfer(transfer_uuid).await {
             eprintln!("failed to reject transfer: {err}");
         }
