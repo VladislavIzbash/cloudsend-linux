@@ -5,6 +5,7 @@ use tokio::runtime::Runtime;
 
 pub mod background;
 pub mod history;
+pub mod notify;
 pub mod session;
 pub mod setup;
 mod speed;
@@ -12,6 +13,23 @@ mod state;
 
 pub use cloudsend_client as client;
 pub use session::Session;
+
+/// Formats a byte count as a human-readable size like `1.5 MiB`, used both in
+/// the UI and in the notification text.
+pub fn format_size(bytes: u64) -> String {
+    const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
+    let mut size = bytes as f64;
+    let mut unit = 0;
+    while size >= 1024.0 && unit < UNITS.len() - 1 {
+        size /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{bytes} {}", UNITS[unit])
+    } else {
+        format!("{size:.1} {}", UNITS[unit])
+    }
+}
 
 /// Whether initial setup has already completed, i.e. persisted state exists on
 /// disk. A failure to read the state is treated as "not set up".

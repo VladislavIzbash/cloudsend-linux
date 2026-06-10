@@ -167,6 +167,46 @@ impl CloudsendApplication {
 
         send_screen.set_session(session.clone());
 
+        // Background notifications: the notifier posts them, and the buttons the
+        // user presses come back as `TransferDecision`s on `decisions`. Drive that
+        // channel into the same accept/reject actions the foreground dialog uses.
+        let (notifier, decisions) = cloudsend_shared::notify::start();
+        glib::spawn_future_local(glib::clone!(
+            #[weak]
+            window,
+            #[weak]
+            receive_screen,
+            #[strong]
+            session,
+            #[strong]
+            notifier,
+            async move {
+                use cloudsend_shared::notify::TransferDecision;
+                while let Ok(decision) = decisions.recv().await {
+                    match decision {
+                        TransferDecision::Accept {
+                            transfer_uuid,
+                            filename,
+                            file_size,
+                        } => crate::start_download(
+                            &window,
+                            &receive_screen,
+                            &session,
+                            &notifier,
+                            transfer_uuid,
+                            filename,
+                            file_size,
+                        ),
+                        TransferDecision::Reject { transfer_uuid } => {
+                            if let Err(err) = session.reject_transfer(transfer_uuid).await {
+                                eprintln!("failed to reject transfer: {err}");
+                            }
+                        }
+                    }
+                }
+            }
+        ));
+
         let messages = session.listen();
         glib::spawn_future_local(glib::clone!(
             #[weak]
@@ -179,7 +219,14 @@ impl CloudsendApplication {
                 while let Ok(message) = messages.recv().await {
                     match message {
                         Ok(message) => {
-                            crate::handle_message(&window, &receive_screen, &session, message).await
+                            crate::handle_message(
+                                &window,
+                                &receive_screen,
+                                &session,
+                                &notifier,
+                                message,
+                            )
+                            .await
                         }
                         Err(err) => {
                             eprintln!("listen connection ended: {err}");

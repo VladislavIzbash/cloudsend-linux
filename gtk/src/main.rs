@@ -1,6 +1,7 @@
 use adw::prelude::*;
 use cloudsend_shared::Session;
 use cloudsend_shared::client::types::subscription::SendMessage;
+use cloudsend_shared::notify::Notifier;
 use cloudsend_shared::session::DownloadProgress;
 use gtk::{gio, glib};
 use uuid::Uuid;
@@ -8,6 +9,9 @@ use uuid::Uuid;
 use crate::application::CloudsendApplication;
 use crate::receive::{ReceiveScreen, TransferItem, TransferKind};
 use crate::send::SendScreen;
+
+// Re-exported from the shared crate so the screens keep using `crate::format_size`.
+pub(crate) use cloudsend_shared::format_size;
 
 mod application;
 mod receive;
@@ -56,6 +60,7 @@ pub(crate) async fn handle_message(
     window: &adw::ApplicationWindow,
     receive_screen: &ReceiveScreen,
     session: &Session,
+    notifier: &Notifier,
     message: SendMessage,
 ) {
     let SendMessage::File {
@@ -68,30 +73,48 @@ pub(crate) async fn handle_message(
         return;
     };
 
-    // A transfer is incoming. The window may be hidden (running in the
-    // background), so surface it before the accept dialog, which anchors to it.
-    window.present();
+    // Label the prompt with the sender's name rather than its raw uuid.
+    let sender = session.device_name(sender).await;
 
-    if !prompt_accept(window, sender, &filename, file_size).await {
+    // Running in the background: the window is hidden (the close button only
+    // hides it; the app stays alive in the tray). Don't surface a dialog there —
+    // the notification's Accept/Reject buttons come back as a `TransferDecision`
+    // on the notifier's channel, handled by the loop in `build_main_ui`, so
+    // there is nothing to await here. (`is_visible`, not `is_active`: focus state
+    // is unreliable on Wayland, but hidden-vs-shown maps exactly to our model.)
+    if !window.is_visible() {
+        notifier.notify_incoming(transfer_uuid, &sender, &filename, file_size);
+        return;
+    }
+
+    if !prompt_accept(window, &sender, &filename, file_size).await {
         if let Err(err) = session.reject_transfer(transfer_uuid).await {
             eprintln!("failed to reject transfer: {err}");
         }
         return;
     }
 
-    start_download(receive_screen, session, transfer_uuid, filename, file_size);
+    start_download(
+        window,
+        receive_screen,
+        session,
+        notifier,
+        transfer_uuid,
+        filename,
+        file_size,
+    );
 }
 
 async fn prompt_accept(
     window: &adw::ApplicationWindow,
-    sender: Uuid,
+    sender: &str,
     filename: &str,
     file_size: u64,
 ) -> bool {
     let alert = adw::AlertDialog::builder()
         .heading("Accept file?")
         .body(format!(
-            "Device ({sender}) wants to send {filename} ({})",
+            "{sender} wants to send {filename} ({})",
             format_size(file_size),
         ))
         .default_response("reject")
@@ -103,9 +126,11 @@ async fn prompt_accept(
     alert.choose_future(Some(window)).await == "accept"
 }
 
-fn start_download(
+pub(crate) fn start_download(
+    window: &adw::ApplicationWindow,
     receive_screen: &ReceiveScreen,
     session: &Session,
+    notifier: &Notifier,
     transfer_uuid: Uuid,
     filename: String,
     file_size: u64,
@@ -129,14 +154,24 @@ fn start_download(
 
     glib::spawn_future_local(glib::clone!(
         #[weak]
+        window,
+        #[weak]
         receive_screen,
+        #[strong]
+        notifier,
         #[strong]
         item,
         async move {
+            // Set once the file lands in full; an error or cancellation leaves it
+            // `None`, so no completion notification is posted for those.
+            let mut completed = None;
             loop {
                 match progress.recv().await {
                     Ok(Ok(DownloadProgress::Advanced(done))) => item.set_progress(done),
-                    Ok(Ok(DownloadProgress::Finished)) => break,
+                    Ok(Ok(DownloadProgress::Finished(path))) => {
+                        completed = Some(path);
+                        break;
+                    }
                     Ok(Err(err)) => {
                         eprintln!("download failed: {err}");
                         break;
@@ -148,21 +183,14 @@ fn start_download(
             receive_screen.clear_active_transfer();
             // A finished transfer (success or error) was just recorded; refresh.
             receive_screen.reload_history();
+
+            // Tell the user it's done only when the window is hidden, mirroring
+            // the background-only rule for the incoming prompt.
+            if let Some(path) = completed
+                && !window.is_visible()
+            {
+                notifier.notify_completed(path);
+            }
         }
     ));
-}
-
-fn format_size(bytes: u64) -> String {
-    const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
-    let mut size = bytes as f64;
-    let mut unit = 0;
-    while size >= 1024.0 && unit < UNITS.len() - 1 {
-        size /= 1024.0;
-        unit += 1;
-    }
-    if unit == 0 {
-        format!("{bytes} {}", UNITS[unit])
-    } else {
-        format!("{size:.1} {}", UNITS[unit])
-    }
 }

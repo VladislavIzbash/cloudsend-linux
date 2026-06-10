@@ -18,8 +18,8 @@ use crate::state::AppState;
 pub enum DownloadProgress {
     /// Total number of bytes written to disk so far.
     Advanced(u64),
-    /// The whole file has been received and flushed to disk.
-    Finished,
+    /// The whole file has been received and flushed to disk at this path.
+    Finished(PathBuf),
 }
 
 /// The stream of progress updates returned by [`Session::send_file`]. Closing
@@ -94,6 +94,23 @@ impl Session {
         let mut devices = crate::spawn_on_runtime(async move { client.list_devices().await }).await?;
         devices.retain(|device| device.uuid != device_uuid);
         Ok(devices)
+    }
+
+    /// Resolves a device's display name from its uuid, falling back to the uuid
+    /// (as a string) if the lookup fails or the device is no longer listed. Used
+    /// to label an incoming transfer with a human name rather than a raw id.
+    pub async fn device_name(&self, uuid: Uuid) -> String {
+        match self.list_devices().await {
+            Ok(devices) => devices
+                .into_iter()
+                .find(|device| device.uuid == uuid)
+                .map(|device| device.name)
+                .unwrap_or_else(|| uuid.to_string()),
+            Err(err) => {
+                eprintln!("failed to resolve device name: {err}");
+                uuid.to_string()
+            }
+        }
     }
 
     /// Rejects an incoming file transfer, driving the request on the shared
@@ -248,7 +265,7 @@ async fn download_to_file(
     match &result {
         Ok(Transferred::Completed) => {
             history::record_finished(filename, &path, TransferStatus::Success, done);
-            let _ = tx.send(Ok(DownloadProgress::Finished)).await;
+            let _ = tx.send(Ok(DownloadProgress::Finished(path))).await;
         }
         // An explicit cancellation leaves no trace in the history.
         Ok(Transferred::Cancelled) => {}
