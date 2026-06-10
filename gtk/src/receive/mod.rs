@@ -60,9 +60,7 @@ impl ReceiveScreen {
             }
             ConnectionState::Connecting => ("connecting", "Connecting…"),
             ConnectionState::Reconnecting => ("reconnecting", "Reconnecting…"),
-            ConnectionState::Disconnected => {
-                ("disconnected", "Disconnected. Trying to reconnect…")
-            }
+            ConnectionState::Disconnected => ("disconnected", "Disconnected. Trying to reconnect…"),
         };
 
         // The status class drives the banner's background colour (defined in

@@ -73,7 +73,8 @@ impl Session {
     pub async fn list_devices(&self) -> eyre::Result<Vec<DeviceResponse>> {
         let client = Arc::clone(&self.client);
         let device_uuid = self.device_uuid;
-        let mut devices = crate::spawn_on_runtime(async move { client.list_devices().await }).await?;
+        let mut devices =
+            crate::spawn_on_runtime(async move { client.list_devices().await }).await?;
         devices.retain(|device| device.uuid != device_uuid);
         Ok(devices)
     }

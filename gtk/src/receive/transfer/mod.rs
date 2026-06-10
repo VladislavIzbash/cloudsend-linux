@@ -29,9 +29,11 @@ impl TransferItem {
             imp.size_label.set_visible(false);
 
             if success {
-                imp.status_icon.set_icon_name(Some("document-open-symbolic"));
+                imp.status_icon
+                    .set_icon_name(Some("document-open-symbolic"));
             } else {
-                imp.status_icon.set_icon_name(Some("mail-mark-junk-symbolic"));
+                imp.status_icon
+                    .set_icon_name(Some("mail-mark-junk-symbolic"));
                 imp.status_icon.add_css_class("error");
             }
             imp.status_icon.set_visible(true);
@@ -59,7 +61,7 @@ impl TransferItem {
             .unwrap_or_default();
         imp.timestamp_label.set_label(&text);
         imp.timestamp_label.set_visible(true);
-    }   
+    }
 
     /// Sets the total file size, both as the displayed label and as the
     /// denominator of the progress bar drawn behind the row.

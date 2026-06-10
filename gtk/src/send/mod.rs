@@ -132,7 +132,11 @@ impl SendScreen {
 fn device_row(device: &DeviceResponse) -> adw::ActionRow {
     let row = adw::ActionRow::builder()
         .title(glib::markup_escape_text(&device.name))
-        .subtitle(if device.available { "Online" } else { "Offline" })
+        .subtitle(if device.available {
+            "Online"
+        } else {
+            "Offline"
+        })
         .activatable(true)
         .build();
 
