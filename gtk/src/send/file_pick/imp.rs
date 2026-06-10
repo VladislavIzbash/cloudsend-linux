@@ -4,6 +4,8 @@ use adw::subclass::prelude::*;
 use gtk::prelude::*;
 use gtk::{CompositeTemplate, TemplateChild, gio, glib};
 
+pub type DynamicCallback<T> = RefCell<Option<Box<dyn Fn(T)>>>;
+
 #[derive(Default, CompositeTemplate)]
 #[template(resource = "/file_pick_page.ui")]
 pub struct FilePickPage {
@@ -13,7 +15,7 @@ pub struct FilePickPage {
     pub choose_button: TemplateChild<gtk::Button>,
 
     // Invoked with the file the user picked, by drop or by the chooser.
-    pub on_file_chosen: RefCell<Option<Box<dyn Fn(gio::File)>>>,
+    pub on_file_chosen: DynamicCallback<gio::File>,
 }
 
 #[glib::object_subclass]

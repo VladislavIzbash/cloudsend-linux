@@ -132,20 +132,14 @@ impl SendScreen {
 fn device_row(device: &DeviceResponse) -> adw::ActionRow {
     let row = adw::ActionRow::builder()
         .title(glib::markup_escape_text(&device.name))
-        .subtitle(if device.available {
-            "Online"
-        } else {
-            "Offline"
-        })
+        .subtitle(if device.available { "Online" } else { "Offline" })
         .activatable(true)
         .build();
 
     // AdwActionRow doesn't expose its subtitle label, so reach it to style just
     // the status text rather than the whole row.
-    if device.available {
-        if let Some(label) = subtitle_label(row.upcast_ref()) {
-            label.add_css_class("success");
-        }
+    if device.available && let Some(label) = subtitle_label(row.upcast_ref()) {
+        label.add_css_class("success");
     }
 
     row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
@@ -157,10 +151,8 @@ fn device_row(device: &DeviceResponse) -> adw::ActionRow {
 fn subtitle_label(widget: &gtk::Widget) -> Option<gtk::Label> {
     let mut child = widget.first_child();
     while let Some(w) = child {
-        if let Some(label) = w.downcast_ref::<gtk::Label>() {
-            if label.has_css_class("subtitle") {
-                return Some(label.clone());
-            }
+        if let Some(label) = w.downcast_ref::<gtk::Label>() && label.has_css_class("subtitle") {
+            return Some(label.clone());
         }
         if let Some(found) = subtitle_label(&w) {
             return Some(found);

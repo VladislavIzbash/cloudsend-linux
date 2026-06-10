@@ -29,10 +29,8 @@ pub struct SetupParams {
 /// session whose device is unregistered or whose tokens are blank).
 pub async fn run_setup(params: SetupParams) -> eyre::Result<()> {
     let result = try_setup(params).await;
-    if result.is_err() {
-        if let Ok(path) = AppState::path() {
-            let _ = std::fs::remove_file(path);
-        }
+    if result.is_err() && let Ok(path) = AppState::path() {
+        let _ = std::fs::remove_file(path);
     }
     result
 }
