@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 
 use tokio::runtime::Runtime;
 
+pub mod background;
 pub mod history;
 pub mod session;
 pub mod setup;

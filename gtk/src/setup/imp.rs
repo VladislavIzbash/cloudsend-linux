@@ -94,8 +94,10 @@ impl SetupWindow {
 
                 match result {
                     Ok(()) => {
-                        let app = this.obj().property::<adw::Application>("application");
-                        crate::main_window(&app, None);
+                        let app = this
+                            .obj()
+                            .property::<crate::application::CloudsendApplication>("application");
+                        app.show_main(None);
                         this.obj().close();
                     }
                     Err(err) => {

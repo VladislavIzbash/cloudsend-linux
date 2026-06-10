@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-
 use adw::prelude::*;
 use cloudsend_shared::Session;
 use cloudsend_shared::client::types::subscription::SendMessage;
@@ -7,111 +5,23 @@ use cloudsend_shared::session::DownloadProgress;
 use gtk::{gio, glib};
 use uuid::Uuid;
 
+use crate::application::CloudsendApplication;
 use crate::receive::{ReceiveScreen, TransferItem, TransferKind};
 use crate::send::SendScreen;
 
+mod application;
 mod receive;
 mod send;
 mod setup;
 
-const APP_ID: &str = "ru.vizbash.cloudsend";
+pub(crate) const APP_ID: &str = "ru.vizbash.cloudsend";
 
 fn main() {
     gio::resources_register_include!("compiled.gresource").expect("failed to register resources");
-
-    let app = adw::Application::builder()
-        .application_id(APP_ID)
-        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
-        .build();
-
-    // Register `--send <FILE>` so GTK parses it as a known option.
-    app.add_main_option(
-        "send",
-        glib::Char::from(0),
-        glib::OptionFlags::NONE,
-        glib::OptionArg::String,
-        "Open ready to send the given file",
-        Some("FILE"),
-    );
-
-    // Handling the command line (rather than `activate`) lets us read the parsed
-    // `--send` option right where the window is built, with no shared state.
-    app.connect_command_line(move |app, cmd| {
-        let send_file = cmd
-            .options_dict()
-            .lookup::<String>("send")
-            .ok()
-            .flatten()
-            .map(PathBuf::from);
-        if cloudsend_shared::is_set_up() {
-            main_window(app, send_file);
-        } else {
-            setup::SetupWindow::new(app).present();
-        }
-        glib::ExitCode::SUCCESS
-    });
-
-    app.run();
+    CloudsendApplication::new().run();
 }
 
-pub fn main_window(app: &adw::Application, send_file: Option<PathBuf>) {
-    let receive_screen = ReceiveScreen::new();
-    receive_screen.reload_history();
-    let send_screen = SendScreen::new();
-    let (window, view_stack) = build_window(app, &receive_screen, &send_screen);
-
-    // Launched to send a specific file: open on the Send tab with the file
-    // preselected, so choosing a device goes straight to the transfer.
-    if let Some(path) = send_file {
-        send_screen.set_preselected_file(gio::File::for_path(path));
-        view_stack.set_visible_child(&send_screen);
-    }
-
-    let session = match Session::from_saved_state() {
-        Ok(session) => session,
-        Err(err) => {
-            eprintln!("failed to restore session: {err}");
-            window.present();
-            return;
-        }
-    };
-
-    send_screen.set_session(session.clone());
-
-    let messages = session.listen();
-    window.connect_close_request(glib::clone!(
-        #[strong]
-        messages,
-        move |_| {
-            messages.close();
-            glib::Propagation::Proceed
-        }
-    ));
-
-    glib::spawn_future_local(glib::clone!(
-        #[weak]
-        window,
-        #[weak]
-        receive_screen,
-        async move {
-            while let Ok(message) = messages.recv().await {
-                match message {
-                    Ok(message) => {
-                        handle_message(&window, &receive_screen, &session, message).await
-                    }
-                    Err(err) => {
-                        eprintln!("listen connection ended: {err}");
-                        break;
-                    }
-                }
-            }
-        }
-    ));
-
-    window.present();
-}
-
-fn build_window(
+pub(crate) fn build_window(
     app: &adw::Application,
     receive_screen: &ReceiveScreen,
     send_screen: &SendScreen,
@@ -142,7 +52,7 @@ fn build_window(
     (window, view_stack)
 }
 
-async fn handle_message(
+pub(crate) async fn handle_message(
     window: &adw::ApplicationWindow,
     receive_screen: &ReceiveScreen,
     session: &Session,
@@ -157,6 +67,10 @@ async fn handle_message(
     else {
         return;
     };
+
+    // A transfer is incoming. The window may be hidden (running in the
+    // background), so surface it before the accept dialog, which anchors to it.
+    window.present();
 
     if !prompt_accept(window, sender, &filename, file_size).await {
         if let Err(err) = session.reject_transfer(transfer_uuid).await {

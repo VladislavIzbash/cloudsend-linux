@@ -1,0 +1,200 @@
+use std::cell::OnceCell;
+use std::path::PathBuf;
+
+use adw::prelude::*;
+use adw::subclass::prelude::*;
+use async_channel::Receiver;
+use cloudsend_shared::Session;
+use cloudsend_shared::background::BackgroundEvent;
+use cloudsend_shared::client::types::subscription::SendMessage;
+use gtk::{gio, glib};
+
+use crate::APP_ID;
+use crate::receive::ReceiveScreen;
+use crate::send::SendScreen;
+use crate::setup::SetupWindow;
+
+/// The single main-window instance and the screens addressed when it is reused.
+#[derive(Clone)]
+struct MainUi {
+    window: adw::ApplicationWindow,
+    send_screen: SendScreen,
+    view_stack: adw::ViewStack,
+    /// The incoming-message channel; closing it ends background listening with a
+    /// graceful websocket close. `None` if the session failed to restore.
+    messages: Option<Receiver<eyre::Result<SendMessage>>>,
+}
+
+#[derive(Default)]
+pub struct CloudsendApplication {
+    /// Built lazily on first show, then reused for the rest of the process.
+    ui: OnceCell<MainUi>,
+    /// Keeps the app alive once all windows are closed; set once at startup.
+    hold: OnceCell<gio::ApplicationHoldGuard>,
+}
+
+#[glib::object_subclass]
+impl ObjectSubclass for CloudsendApplication {
+    const NAME: &'static str = "CloudsendApplication";
+    type Type = super::CloudsendApplication;
+    type ParentType = adw::Application;
+}
+
+impl ObjectImpl for CloudsendApplication {}
+
+impl ApplicationImpl for CloudsendApplication {
+    fn startup(&self) {
+        self.parent_startup();
+        self.setup_background();
+    }
+
+    fn command_line(&self, cmd: &gio::ApplicationCommandLine) -> glib::ExitCode {
+        // Remote invocations are forwarded here by the primary instance, so this
+        // is also how a second launch re-presents the already-running window.
+        let send_file = cmd
+            .options_dict()
+            .lookup::<String>("send")
+            .ok()
+            .flatten()
+            .map(PathBuf::from);
+        self.show_main(send_file);
+        glib::ExitCode::SUCCESS
+    }
+}
+
+impl GtkApplicationImpl for CloudsendApplication {}
+impl AdwApplicationImpl for CloudsendApplication {}
+
+impl CloudsendApplication {
+    /// Sets up the background behaviour on the primary instance: a `hold()` so
+    /// the app outlives its window, a status icon, and the xdg background
+    /// registration.
+    fn setup_background(&self) {
+        let app = self.obj();
+
+        // Keep the process alive once every window is closed; the status icon is
+        // how the user brings it back or quits for real.
+        let _ = self.hold.set(app.hold());
+
+        let events = cloudsend_shared::background::start_status_icon(APP_ID, "Cloudsend");
+        glib::spawn_future_local(glib::clone!(
+            #[weak]
+            app,
+            async move {
+                while let Ok(event) = events.recv().await {
+                    match event {
+                        BackgroundEvent::Show => app.imp().show_main(None),
+                        BackgroundEvent::Quit => app.imp().quit(),
+                    }
+                }
+            }
+        ));
+
+        // Register as a background app (and autostart), relaunching this binary.
+        let command = std::env::current_exe()
+            .ok()
+            .and_then(|path| path.to_str().map(str::to_owned))
+            .unwrap_or_else(|| APP_ID.to_owned());
+        glib::spawn_future_local(async move {
+            match cloudsend_shared::background::request_background(
+                "Cloudsend keeps running to receive incoming files".to_owned(),
+                vec![command],
+            )
+            .await
+            {
+                Ok(true) => {}
+                Ok(false) => eprintln!("background running was not granted by the portal"),
+                Err(err) => eprintln!("background portal request failed: {err}"),
+            }
+        });
+    }
+
+    pub(super) fn show_main(&self, send_file: Option<PathBuf>) {
+        if !cloudsend_shared::is_set_up() {
+            SetupWindow::new(self.obj().upcast_ref()).present();
+            return;
+        }
+
+        let ui = self.ui.get_or_init(|| self.build_main_ui());
+
+        // Launched to send a specific file: open on the Send tab with the file
+        // preselected, so choosing a device goes straight to the transfer.
+        if let Some(path) = send_file {
+            ui.send_screen
+                .set_preselected_file(gio::File::for_path(path));
+            ui.view_stack.set_visible_child(&ui.send_screen);
+        }
+
+        ui.window.present();
+    }
+
+    /// Closes the listen channel for a graceful websocket shutdown, then exits.
+    /// The `hold()` keeps us alive on window close, so this is the only way out.
+    fn quit(&self) {
+        if let Some(messages) = self.ui.get().and_then(|ui| ui.messages.as_ref()) {
+            messages.close();
+        }
+        self.obj().quit();
+    }
+
+    fn build_main_ui(&self) -> MainUi {
+        let receive_screen = ReceiveScreen::new();
+        receive_screen.reload_history();
+        let send_screen = SendScreen::new();
+        let (window, view_stack) =
+            crate::build_window(self.obj().upcast_ref(), &receive_screen, &send_screen);
+
+        // Closing the window only hides it; the app keeps running in the
+        // background (status icon + hold) and stays connected to receive files.
+        // A Quit from the status icon is what actually exits.
+        window.connect_close_request(|window| {
+            window.set_visible(false);
+            glib::Propagation::Stop
+        });
+
+        let session = match Session::from_saved_state() {
+            Ok(session) => session,
+            Err(err) => {
+                eprintln!("failed to restore session: {err}");
+                return MainUi {
+                    window,
+                    send_screen,
+                    view_stack,
+                    messages: None,
+                };
+            }
+        };
+
+        send_screen.set_session(session.clone());
+
+        let messages = session.listen();
+        glib::spawn_future_local(glib::clone!(
+            #[weak]
+            window,
+            #[weak]
+            receive_screen,
+            #[strong]
+            messages,
+            async move {
+                while let Ok(message) = messages.recv().await {
+                    match message {
+                        Ok(message) => {
+                            crate::handle_message(&window, &receive_screen, &session, message).await
+                        }
+                        Err(err) => {
+                            eprintln!("listen connection ended: {err}");
+                            break;
+                        }
+                    }
+                }
+            }
+        ));
+
+        MainUi {
+            window,
+            send_screen,
+            view_stack,
+            messages: Some(messages),
+        }
+    }
+}

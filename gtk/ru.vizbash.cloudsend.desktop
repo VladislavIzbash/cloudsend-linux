@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Cloudsend
+Comment=Send and receive files between your devices
+Exec=/home/vlad/Documents/cloudsend-linux/target/debug/cloudsend-gtk
+Icon=document-send
+Terminal=false
+Categories=Network;FileTransfer;
+StartupNotify=true
+# The basename of this file must equal the GApplication application-id so the
+# background portal and GNOME's Background Apps list can resolve it.
+StartupWMClass=ru.vizbash.cloudsend
