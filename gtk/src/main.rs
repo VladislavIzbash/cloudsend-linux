@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use adw::prelude::*;
 use cloudsend_shared::Session;
 use cloudsend_shared::client::types::subscription::SendMessage;
@@ -17,22 +19,53 @@ const APP_ID: &str = "ru.vizbash.cloudsend";
 fn main() {
     gio::resources_register_include!("compiled.gresource").expect("failed to register resources");
 
-    let app = adw::Application::builder().application_id(APP_ID).build();
-    app.connect_activate(|app| {
+    let app = adw::Application::builder()
+        .application_id(APP_ID)
+        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+        .build();
+
+    // Register `--send <FILE>` so GTK parses it as a known option.
+    app.add_main_option(
+        "send",
+        glib::Char::from(0),
+        glib::OptionFlags::NONE,
+        glib::OptionArg::String,
+        "Open ready to send the given file",
+        Some("FILE"),
+    );
+
+    // Handling the command line (rather than `activate`) lets us read the parsed
+    // `--send` option right where the window is built, with no shared state.
+    app.connect_command_line(move |app, cmd| {
+        let send_file = cmd
+            .options_dict()
+            .lookup::<String>("send")
+            .ok()
+            .flatten()
+            .map(PathBuf::from);
         if cloudsend_shared::is_set_up() {
-            main_window(app);
+            main_window(app, send_file);
         } else {
             setup::SetupWindow::new(app).present();
         }
+        glib::ExitCode::SUCCESS
     });
+
     app.run();
 }
 
-pub fn main_window(app: &adw::Application) {
+pub fn main_window(app: &adw::Application, send_file: Option<PathBuf>) {
     let receive_screen = ReceiveScreen::new();
     receive_screen.reload_history();
     let send_screen = SendScreen::new();
-    let window = build_window(app, &receive_screen, &send_screen);
+    let (window, view_stack) = build_window(app, &receive_screen, &send_screen);
+
+    // Launched to send a specific file: open on the Send tab with the file
+    // preselected, so choosing a device goes straight to the transfer.
+    if let Some(path) = send_file {
+        send_screen.set_preselected_file(gio::File::for_path(path));
+        view_stack.set_visible_child(&send_screen);
+    }
 
     let session = match Session::from_saved_state() {
         Ok(session) => session,
@@ -82,7 +115,7 @@ fn build_window(
     app: &adw::Application,
     receive_screen: &ReceiveScreen,
     send_screen: &SendScreen,
-) -> adw::ApplicationWindow {
+) -> (adw::ApplicationWindow, adw::ViewStack) {
     let view_stack = adw::ViewStack::new();
     view_stack.add_titled_with_icon(receive_screen, None, "Receive", "document-save");
     view_stack.add_titled_with_icon(send_screen, None, "Send", "document-send");
@@ -99,13 +132,14 @@ fn build_window(
             .build(),
     );
 
-    adw::ApplicationWindow::builder()
+    let window = adw::ApplicationWindow::builder()
         .application(app)
         .title("File Transfer")
         .default_width(500)
         .default_height(500)
         .content(&toolbar_view)
-        .build()
+        .build();
+    (window, view_stack)
 }
 
 async fn handle_message(

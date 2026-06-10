@@ -3,7 +3,7 @@ use std::cell::OnceCell;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use cloudsend_shared::Session;
-use gtk::{CompositeTemplate, TemplateChild, glib};
+use gtk::{CompositeTemplate, TemplateChild, gio, glib};
 
 #[derive(Default, CompositeTemplate)]
 #[template(resource = "/send_screen.ui")]
@@ -24,6 +24,11 @@ pub struct SendScreen {
     // The shared session used to query the user's devices, set once after the
     // window is built. Not `Debug`, so this struct can't derive it.
     pub session: OnceCell<Session>,
+
+    // A file preselected before any device is chosen (e.g. a `--send`
+    // invocation); when present, picking a device skips the file-pick page and
+    // goes straight to the transfer.
+    pub preselected_file: OnceCell<gio::File>,
 }
 
 #[glib::object_subclass]

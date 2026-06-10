@@ -32,6 +32,12 @@ impl SendScreen {
         self.load_devices();
     }
 
+    /// Preselects a file to send (e.g. a `--send` invocation), so that choosing
+    /// a device skips the file-pick page and goes straight to the transfer.
+    pub fn set_preselected_file(&self, file: gio::File) {
+        let _ = self.imp().preselected_file.set(file);
+    }
+
     /// (Re)loads the device list, showing a spinner while the request is in
     /// flight and the result — the boxed list, an empty state, or an error —
     /// when it returns. Triggered initially and by the refresh/retry buttons.
@@ -84,6 +90,13 @@ impl SendScreen {
     /// Activating a device slides in the file-pick page for it, the second step
     /// of the send flow.
     fn select_device(&self, device_uuid: Uuid, device_name: &str) {
+        // When a file was preselected (`--send`), there's nothing to pick — jump
+        // straight to the transfer.
+        if let Some(file) = self.imp().preselected_file.get().cloned() {
+            self.start_transfer(device_uuid, device_name, file);
+            return;
+        }
+
         let page = FilePickPage::new(device_name);
         let device_name = device_name.to_owned();
         page.connect_file_chosen(glib::clone!(

@@ -95,7 +95,7 @@ impl SetupWindow {
                 match result {
                     Ok(()) => {
                         let app = this.obj().property::<adw::Application>("application");
-                        crate::main_window(&app);
+                        crate::main_window(&app, None);
                         this.obj().close();
                     }
                     Err(err) => {
