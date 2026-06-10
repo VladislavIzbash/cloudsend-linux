@@ -32,7 +32,7 @@ impl AppState {
 
     /// Location of the state file under the user's config directory,
     /// e.g. `~/.config/cloudsend/state.json` on Linux.
-    fn path() -> eyre::Result<PathBuf> {
+    pub(crate) fn path() -> eyre::Result<PathBuf> {
         let dir = dirs::config_dir()
             .ok_or_else(|| eyre::eyre!("could not determine the user config directory"))?;
         Ok(dir.join("cloudsend").join("state.json"))

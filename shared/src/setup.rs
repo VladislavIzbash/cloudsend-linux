@@ -22,7 +22,22 @@ pub struct SetupParams {
 ///
 /// This contains no UI dependencies so it can be driven from any front-end via
 /// [`crate::spawn_on_runtime`].
+///
+/// If any step fails, the partially written state file is removed before
+/// returning the error, so a half-finished setup never leaves the app thinking
+/// it is configured (which would skip setup on the next launch and load a
+/// session whose device is unregistered or whose tokens are blank).
 pub async fn run_setup(params: SetupParams) -> eyre::Result<()> {
+    let result = try_setup(params).await;
+    if result.is_err() {
+        if let Ok(path) = AppState::path() {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+    result
+}
+
+async fn try_setup(params: SetupParams) -> eyre::Result<()> {
     let device_uuid = Uuid::new_v4();
     let state = AppState::new(&params.base_url, device_uuid);
 
