@@ -11,6 +11,8 @@ use crate::receive::transfer::{TransferItem, TransferKind};
 #[template(resource = "/receive_screen.ui")]
 pub struct ReceiveScreen {
     #[template_child]
+    pub banner: TemplateChild<adw::Banner>,
+    #[template_child]
     pub active_label: TemplateChild<gtk::Label>,
     #[template_child]
     pub active_list: TemplateChild<gtk::ListBox>,

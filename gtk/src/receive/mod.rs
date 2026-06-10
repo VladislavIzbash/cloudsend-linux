@@ -3,6 +3,7 @@ mod imp;
 mod transfer;
 
 use cloudsend_shared::history::History;
+use cloudsend_shared::session::ConnectionState;
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::ObjectSubclassIsExt as _;
@@ -45,6 +46,30 @@ impl ReceiveScreen {
         }
         imp.active_label.set_visible(false);
         imp.active_list.set_visible(false);
+    }
+
+    /// Reflects the background listen connection's state in the banner: hidden
+    /// while connected, otherwise revealed with a message and a background
+    /// colour matching the severity of the state.
+    pub fn set_connection_state(&self, state: ConnectionState) {
+        let banner = &self.imp().banner;
+        let (class, title) = match state {
+            ConnectionState::Connected => {
+                banner.set_revealed(false);
+                return;
+            }
+            ConnectionState::Connecting => ("connecting", "Connecting…"),
+            ConnectionState::Reconnecting => ("reconnecting", "Reconnecting…"),
+            ConnectionState::Disconnected => {
+                ("disconnected", "Disconnected. Trying to reconnect…")
+            }
+        };
+
+        // The status class drives the banner's background colour (defined in
+        // style.css); replacing the whole list keeps only this one active.
+        banner.set_css_classes(&[class]);
+        banner.set_title(title);
+        banner.set_revealed(true);
     }
 
     /// Reloads the "Recent" list from the persisted history, showing the most

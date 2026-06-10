@@ -6,8 +6,8 @@ use adw::subclass::prelude::*;
 use async_channel::Receiver;
 use cloudsend_shared::Session;
 use cloudsend_shared::background::BackgroundEvent;
-use cloudsend_shared::client::types::subscription::SendMessage;
-use gtk::{gio, glib};
+use cloudsend_shared::session::ListenEvent;
+use gtk::{gdk, gio, glib};
 
 use crate::APP_ID;
 use crate::receive::ReceiveScreen;
@@ -20,9 +20,10 @@ struct MainUi {
     window: adw::ApplicationWindow,
     send_screen: SendScreen,
     view_stack: adw::ViewStack,
-    /// The incoming-message channel; closing it ends background listening with a
-    /// graceful websocket close. `None` if the session failed to restore.
-    messages: Option<Receiver<eyre::Result<SendMessage>>>,
+    /// The background listen channel of messages and connection-state changes;
+    /// closing it ends listening with a graceful websocket close. `None` if the
+    /// session failed to restore.
+    messages: Option<Receiver<ListenEvent>>,
 }
 
 #[derive(Default)]
@@ -45,6 +46,7 @@ impl ObjectImpl for CloudsendApplication {}
 impl ApplicationImpl for CloudsendApplication {
     fn startup(&self) {
         self.parent_startup();
+        load_styles();
         self.setup_background();
     }
 
@@ -64,6 +66,21 @@ impl ApplicationImpl for CloudsendApplication {
 
 impl GtkApplicationImpl for CloudsendApplication {}
 impl AdwApplicationImpl for CloudsendApplication {}
+
+/// Loads the bundled stylesheet onto the default display, once at startup, so
+/// our custom CSS classes (e.g. the connection banner colours) take effect.
+fn load_styles() {
+    let Some(display) = gdk::Display::default() else {
+        return;
+    };
+    let provider = gtk::CssProvider::new();
+    provider.load_from_resource("/style.css");
+    gtk::style_context_add_provider_for_display(
+        &display,
+        &provider,
+        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+    );
+}
 
 impl CloudsendApplication {
     /// Sets up the background behaviour on the primary instance: a `hold()` so
@@ -227,9 +244,10 @@ impl CloudsendApplication {
             #[strong]
             messages,
             async move {
-                while let Ok(message) = messages.recv().await {
-                    match message {
-                        Ok(message) => {
+                while let Ok(event) = messages.recv().await {
+                    match event {
+                        ListenEvent::State(state) => receive_screen.set_connection_state(state),
+                        ListenEvent::Message(message) => {
                             crate::handle_message(
                                 &window,
                                 &receive_screen,
@@ -238,10 +256,6 @@ impl CloudsendApplication {
                                 message,
                             )
                             .await
-                        }
-                        Err(err) => {
-                            eprintln!("listen connection ended: {err}");
-                            break;
                         }
                     }
                 }

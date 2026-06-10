@@ -2,54 +2,65 @@
 <interface>
   <template class="ReceiveScreen" parent="AdwBin">
     <child>
-      <object class="GtkScrolledWindow">
-        <property name="hscrollbar-policy">never</property>
+      <object class="GtkBox">
+        <property name="orientation">vertical</property>
         <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="margin-top">16</property>
-            <property name="margin-bottom">16</property>
-            <property name="margin-start">16</property>
-            <property name="margin-end">16</property>
-            <property name="spacing">12</property>
+          <object class="AdwBanner" id="banner">
+            <property name="revealed">false</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="hscrollbar-policy">never</property>
+            <property name="vexpand">true</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">vertical</property>
+                <property name="margin-top">16</property>
+                <property name="margin-bottom">16</property>
+                <property name="margin-start">16</property>
+                <property name="margin-end">16</property>
+                <property name="spacing">12</property>
 
-            <child>
-              <object class="GtkLabel" id="active_label">
-                <property name="label">Active</property>
-                <property name="halign">start</property>
-                <property name="visible">false</property>
-                <style>
-                  <class name="heading"/>
-                </style>
-              </object>
-            </child>
-            <child>
-              <object class="GtkListBox" id="active_list">
-                <property name="selection-mode">none</property>
-                <property name="visible">false</property>
-                <style>
-                  <class name="boxed-list"/>
-                </style>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Recent</property>
-                <property name="halign">start</property>
-                <style>
-                  <class name="heading"/>
-                </style>
-              </object>
-            </child>
-            <child>
-              <object class="GtkListBox">
-                <property name="selection-mode">none</property>
-                <style>
-                  <class name="boxed-list"/>
-                </style>
                 <child>
-                  <object class="GtkListView" id="history_list">
-                    <property name="single-click-activate">true</property>
+                  <object class="GtkLabel" id="active_label">
+                    <property name="label">Active</property>
+                    <property name="halign">start</property>
+                    <property name="visible">false</property>
+                    <style>
+                      <class name="heading"/>
+                    </style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkListBox" id="active_list">
+                    <property name="selection-mode">none</property>
+                    <property name="visible">false</property>
+                    <style>
+                      <class name="boxed-list"/>
+                    </style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Recent</property>
+                    <property name="halign">start</property>
+                    <style>
+                      <class name="heading"/>
+                    </style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkListBox">
+                    <property name="selection-mode">none</property>
+                    <style>
+                      <class name="boxed-list"/>
+                    </style>
+                    <child>
+                      <object class="GtkListView" id="history_list">
+                        <property name="single-click-activate">true</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
               </object>

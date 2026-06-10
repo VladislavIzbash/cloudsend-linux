@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
   <gresource prefix="/">
+    <file compressed="true">style.css</file>
     <file compressed="true" preprocess="xml-stripblanks">setup_window.ui</file>
     <file compressed="true" preprocess="xml-stripblanks">receive_screen.ui</file>
     <file compressed="true" preprocess="xml-stripblanks">send_screen.ui</file>

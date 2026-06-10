@@ -1,0 +1,19 @@
+/* Connection banner background colours, keyed off the status class set in
+   ReceiveScreen::set_connection_state. AdwBanner draws its background on
+   `banner > revealer > widget` (the accent colour by default); these rules
+   recolour it to match the severity of each connection state. */
+
+banner.connecting > revealer > widget {
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}
+
+banner.reconnecting > revealer > widget {
+  background-color: @warning_bg_color;
+  color: @warning_fg_color;
+}
+
+banner.disconnected > revealer > widget {
+  background-color: @error_bg_color;
+  color: @error_fg_color;
+}
