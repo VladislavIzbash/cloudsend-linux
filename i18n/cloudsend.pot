@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-06-11 19:53+0300\n"
+"POT-Creation-Date: 2026-06-11 20:12+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,10 +17,10 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: gtk/src/application/imp.rs:316
-msgid "File Transfer"
+#: ../gtk/resources/receive_screen.ui:46
+msgid "Recent"
 msgstr ""
 
-#: gtk/resources/receive_screen.ui:46
-msgid "Recent"
+#: ../gtk/src/application/imp.rs:316
+msgid "File Transfer"
 msgstr ""

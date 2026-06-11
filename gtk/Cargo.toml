@@ -13,6 +13,11 @@ uuid = { workspace = true }
 gettext-rs = { workspace = true, features = ["gettext-system"] }
 eyre = "0.6"
 
+[features]
+# Resolve translations from the build dir instead of the installed system
+# path; for running straight out of the source tree during development.
+devel = []
+
 [build-dependencies]
 glib-build-tools = "0.22"
 

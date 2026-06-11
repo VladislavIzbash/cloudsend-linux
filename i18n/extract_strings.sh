@@ -1,0 +1,1 @@
+find .. \( -name "*.rs" -o -name "*.ui" \) | xgettext --files-from=- -o cloudsend.pot
