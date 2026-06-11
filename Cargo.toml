@@ -9,6 +9,7 @@ resolver = "2"
 [workspace.dependencies]
 async-channel = "2.5"
 uuid = "1.19"
+gettext-rs = "0.7"
 
 [profile.release]
 lto = true

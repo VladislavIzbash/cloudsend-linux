@@ -43,7 +43,7 @@
                 </child>
                 <child>
                   <object class="GtkLabel">
-                    <property name="label">Recent</property>
+                    <property name="label" translatable="yes">Recent</property>
                     <property name="halign">start</property>
                     <style>
                       <class name="heading"/>
@@ -51,7 +51,7 @@
                   </object>
                 </child>
                 <child>
-                  <object class="GtkListBox">
+                  <object class="GtkListBox" id="history_box">
                     <property name="selection-mode">none</property>
                     <style>
                       <class name="boxed-list"/>

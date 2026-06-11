@@ -10,6 +10,7 @@ use cloudsend_shared::client::types::subscription::SendMessage;
 use cloudsend_shared::notify::Notifier;
 use cloudsend_shared::session::{DownloadProgress, ListenEvent};
 use cloudsend_shared::settings::Settings;
+use gettextrs::gettext;
 use gtk::{gdk, gio, glib};
 use uuid::Uuid;
 
@@ -144,8 +145,7 @@ impl CloudsendApplication {
         // Launched to send a specific file: open on the Send tab with the file
         // preselected, so choosing a device goes straight to the transfer.
         if let Some(path) = send_file {
-            ui.send_screen
-                .set_preselected_file(gio::File::for_path(path));
+            ui.send_screen.set_preselected_file(gio::File::for_path(path));
             ui.view_stack.set_visible_child(&ui.send_screen);
         }
 
@@ -313,7 +313,7 @@ pub(crate) fn build_window(
 
     let window = adw::ApplicationWindow::builder()
         .application(app)
-        .title("File Transfer")
+        .title(gettext("File Transfer"))
         .default_width(500)
         .default_height(500)
         .content(&toolbar_view)

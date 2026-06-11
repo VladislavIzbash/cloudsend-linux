@@ -85,6 +85,7 @@ impl ReceiveScreen {
             }
         };
 
+        self.imp().history_box.set_visible(!records.is_empty());
         model.remove_all();
         for record in records.into_iter().take(HISTORY_LIMIT) {
             model.append(&HistoryEntry::new(record));

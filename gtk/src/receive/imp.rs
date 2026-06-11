@@ -18,6 +18,8 @@ pub struct ReceiveScreen {
     pub active_list: TemplateChild<gtk::ListBox>,
     #[template_child]
     pub history_list: TemplateChild<gtk::ListView>,
+    #[template_child]
+    pub history_box: TemplateChild<gtk::ListBox>,
 
     // The backing model for `history_list`, built in `constructed` and refilled
     // by `ReceiveScreen::reload_history`.
