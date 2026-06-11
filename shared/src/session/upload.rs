@@ -3,14 +3,16 @@ use std::path::Path;
 use async_channel::{Receiver, Sender};
 use cloudsend_client::CloudsendClient;
 use cloudsend_client::types::subscription::SendRequest;
+use tokio::fs::File;
 use tokio_util::io::InspectReader;
 use uuid::Uuid;
 
+use crate::error::AppResult;
 use crate::speed::SpeedMeter;
 
 /// The stream of progress updates returned by [`Session::send_file`](super::Session::send_file).
 /// Closing (or dropping) it cancels the transfer.
-pub type UploadReceiver = Receiver<eyre::Result<UploadProgress>>;
+pub type UploadReceiver = Receiver<AppResult<UploadProgress>>;
 
 /// An update emitted while a file is being sent to another device.
 pub enum UploadProgress {
@@ -31,11 +33,11 @@ pub(super) async fn upload_file(
     path: &Path,
     filename: String,
     file_size: u64,
-    tx: &Sender<eyre::Result<UploadProgress>>,
-) -> eyre::Result<()> {
+    tx: &Sender<AppResult<UploadProgress>>,
+) -> AppResult<()> {
     // Fail early with a clear error if the file can't be opened, rather than
     // panicking later inside `make_reader`.
-    tokio::fs::File::open(path).await?;
+    File::open(path).await?;
 
     // Phase 1: register the transfer. This resolves once the recipient accepts;
     // a rejection, timeout, or offline target comes back as an error.
@@ -62,11 +64,11 @@ pub(super) async fn upload_file(
             let _ = chunk_tx.try_send(Ok(UploadProgress::Advanced { sent: 0, speed: 0 }));
             let mut sent = 0u64;
             let mut meter = SpeedMeter::new();
-            InspectReader::new(tokio::fs::File::from_std(file), move |chunk| {
+            Ok(InspectReader::new(File::from_std(file), move |chunk| {
                 sent += chunk.len() as u64;
                 let speed = meter.update(sent);
                 let _ = chunk_tx.try_send(Ok(UploadProgress::Advanced { sent, speed }));
-            })
+            }))
         })
         .await?;
 

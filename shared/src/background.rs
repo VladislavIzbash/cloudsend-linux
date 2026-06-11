@@ -10,6 +10,8 @@
 use async_channel::{Receiver, Sender};
 use ksni::{Tray, TrayMethods};
 
+use crate::error::AppResult;
+
 /// Something the user did on the status icon that the UI should act on.
 ///
 /// The shared crate deliberately knows nothing about windows or toolkits, so it
@@ -118,7 +120,7 @@ pub fn start_status_icon(app_id: &str, title: &str) -> Receiver<BackgroundEvent>
 /// the portal the request errors out; callers can treat that as "not granted"
 /// and fall back to plain `hold()` behaviour. The portal call is driven on the
 /// shared runtime so its zbus/tokio machinery has a reactor to run on.
-pub async fn request_background(reason: String, command: Vec<String>) -> eyre::Result<bool> {
+pub async fn request_background(reason: String, command: Vec<String>) -> AppResult<bool> {
     crate::spawn_on_runtime(async move {
         use ashpd::desktop::background::Background;
 

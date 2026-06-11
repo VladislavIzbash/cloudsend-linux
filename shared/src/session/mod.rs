@@ -6,6 +6,7 @@ use cloudsend_client::CloudsendClient;
 use cloudsend_client::types::devices::DeviceResponse;
 use uuid::Uuid;
 
+use crate::error::{AppError, AppResult};
 use crate::runtime;
 use crate::state::AppState;
 
@@ -32,8 +33,10 @@ pub struct Session {
 
 impl Session {
     /// Builds a session from the persisted application state.
-    pub fn from_saved_state() -> eyre::Result<Self> {
-        let state = AppState::load()?.ok_or_else(|| eyre::eyre!("application is not set up"))?;
+    pub fn from_saved_state() -> AppResult<Self> {
+        let state = AppState::load()?
+            .ok_or_else(|| eyre::eyre!("application is not set up"))
+            .map_err(AppError::AppDataError)?;
         let device_uuid = state.device_uuid;
         let base_url = state.base_url.clone();
         Ok(Self {
@@ -70,7 +73,7 @@ impl Session {
     /// executor. Each entry carries the device name and whether it is online.
     ///
     /// This device itself is filtered out, since you cannot send a file to it.
-    pub async fn list_devices(&self) -> eyre::Result<Vec<DeviceResponse>> {
+    pub async fn list_devices(&self) -> AppResult<Vec<DeviceResponse>> {
         let client = Arc::clone(&self.client);
         let device_uuid = self.device_uuid;
         let mut devices =
@@ -98,10 +101,14 @@ impl Session {
 
     /// Rejects an incoming file transfer, driving the request on the shared
     /// runtime and awaiting the result from the caller's own executor.
-    pub async fn reject_transfer(&self, transfer_uuid: Uuid) -> eyre::Result<()> {
+    pub async fn reject_transfer(&self, transfer_uuid: Uuid) -> AppResult<()> {
         let client = Arc::clone(&self.client);
-        crate::spawn_on_runtime(async move { client.reject_file_transfer(transfer_uuid).await })
-            .await
+        Ok(
+            crate::spawn_on_runtime(
+                async move { client.reject_file_transfer(transfer_uuid).await },
+            )
+            .await?,
+        )
     }
 
     /// Starts downloading an accepted file transfer on the shared runtime,
@@ -115,7 +122,7 @@ impl Session {
         &self,
         transfer_uuid: Uuid,
         filename: String,
-    ) -> Receiver<eyre::Result<DownloadProgress>> {
+    ) -> Receiver<AppResult<DownloadProgress>> {
         let (tx, rx) = async_channel::unbounded();
         let client = Arc::clone(&self.client);
         runtime().spawn(async move {

@@ -4,6 +4,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use eyre::Context;
 use rusqlite::Connection;
 
+use crate::error::{AppError, AppResult};
+
 /// How a non-cancelled transfer ended, as recorded in the history.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TransferStatus {
@@ -75,22 +77,25 @@ pub struct History;
 impl History {
     /// Location of the history database, e.g.
     /// `~/.local/share/cloudsend/history.db` on Linux.
-    fn path() -> eyre::Result<PathBuf> {
+    fn path() -> AppResult<PathBuf> {
         let dir = dirs::data_dir()
-            .ok_or_else(|| eyre::eyre!("could not determine the user data directory"))?;
+            .ok_or_else(|| eyre::eyre!("could not determine the user data directory"))
+            .map_err(AppError::AppDataError)?;
         Ok(dir.join("cloudsend").join("history.db"))
     }
 
     /// Opens the database, creating the data directory and schema on first use.
-    fn open() -> eyre::Result<Connection> {
+    fn open() -> AppResult<Connection> {
         let path = Self::path()?;
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)
-                .wrap_err_with(|| format!("failed to create data dir {}", parent.display()))?;
+                .wrap_err_with(|| format!("failed to create data dir {}", parent.display()))
+                .map_err(AppError::AppDataError)?;
         }
 
         let conn = Connection::open(&path)
-            .wrap_err_with(|| format!("failed to open history db at {}", path.display()))?;
+            .wrap_err_with(|| format!("failed to open history db at {}", path.display()))
+            .map_err(AppError::AppDataError)?;
         conn.execute(
             "CREATE TABLE IF NOT EXISTS transfers (
                 id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -101,13 +106,12 @@ impl History {
                 completed_at INTEGER NOT NULL
             )",
             [],
-        )
-        .wrap_err("failed to initialise history schema")?;
+        )?;
         Ok(conn)
     }
 
     /// Appends one finished transfer to the history.
-    pub fn record(record: &TransferRecord) -> eyre::Result<()> {
+    pub fn record(record: &TransferRecord) -> AppResult<()> {
         let conn = Self::open()?;
         conn.execute(
             "INSERT INTO transfers (filename, path, status, size, completed_at)
@@ -119,13 +123,12 @@ impl History {
                 record.size as i64,
                 record.completed_at as i64,
             ],
-        )
-        .wrap_err("failed to record transfer in history")?;
+        )?;
         Ok(())
     }
 
     /// Returns past transfers, most recent first.
-    pub fn list() -> eyre::Result<Vec<TransferRecord>> {
+    pub fn list() -> AppResult<Vec<TransferRecord>> {
         let conn = Self::open()?;
         let mut stmt = conn.prepare(
             "SELECT filename, path, status, size, completed_at

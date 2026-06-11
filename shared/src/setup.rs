@@ -1,6 +1,7 @@
 use cloudsend_client::CloudsendClient;
 use uuid::Uuid;
 
+use crate::error::AppResult;
 use crate::state::AppState;
 
 /// User-provided credentials for servers that require authentication.
@@ -27,15 +28,17 @@ pub struct SetupParams {
 /// returning the error, so a half-finished setup never leaves the app thinking
 /// it is configured (which would skip setup on the next launch and load a
 /// session whose device is unregistered or whose tokens are blank).
-pub async fn run_setup(params: SetupParams) -> eyre::Result<()> {
+pub async fn run_setup(params: SetupParams) -> AppResult<()> {
     let result = try_setup(params).await;
-    if result.is_err() && let Ok(path) = AppState::path() {
+    if result.is_err()
+        && let Ok(path) = AppState::path()
+    {
         let _ = std::fs::remove_file(path);
     }
     result
 }
 
-async fn try_setup(params: SetupParams) -> eyre::Result<()> {
+async fn try_setup(params: SetupParams) -> AppResult<()> {
     let device_uuid = Uuid::new_v4();
     let state = AppState::new(&params.base_url, device_uuid);
 

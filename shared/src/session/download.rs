@@ -5,6 +5,7 @@ use cloudsend_client::CloudsendClient;
 use eyre::Context as _;
 use uuid::Uuid;
 
+use crate::error::{AppError, AppResult};
 use crate::history::{self, TransferStatus};
 
 /// An update emitted while a file transfer is being downloaded.
@@ -42,12 +43,12 @@ pub(super) async fn download_to_file(
     client: &CloudsendClient,
     transfer_uuid: Uuid,
     filename: &str,
-    tx: &Sender<eyre::Result<DownloadProgress>>,
-) -> eyre::Result<()> {
-    let path = download_path(filename)?;
+    tx: &Sender<AppResult<DownloadProgress>>,
+) -> AppResult<()> {
+    let path = download_path(filename).map_err(AppError::AppDataError)?;
 
     if tokio::fs::try_exists(&path).await? {
-        return Err(eyre::eyre!("File at {} already exists", path.display()));
+        return Err(AppError::FileAlreadyExists(path));
     }
 
     // Tracked across `stream_to_file` so we still know how much was written when
@@ -80,9 +81,9 @@ async fn stream_to_file(
     client: &CloudsendClient,
     transfer_uuid: Uuid,
     path: &Path,
-    tx: &Sender<eyre::Result<DownloadProgress>>,
+    tx: &Sender<AppResult<DownloadProgress>>,
     done: &mut u64,
-) -> eyre::Result<TransferResult> {
+) -> AppResult<TransferResult> {
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
     let reader = client.download(transfer_uuid).await?;

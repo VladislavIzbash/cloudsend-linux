@@ -4,6 +4,8 @@ use std::path::PathBuf;
 use eyre::Context;
 use serde::{Deserialize, Serialize};
 
+use crate::error::{AppError, AppResult};
+
 /// User-tweakable preferences, persisted separately from the auth/session
 /// [`AppState`](crate::state::AppState) so settings survive even if the session
 /// is reset. Missing or malformed files fall back to [`Settings::default`].
@@ -52,16 +54,19 @@ impl Settings {
     }
 
     /// Writes the settings to disk, creating the config directory if needed.
-    pub fn save(&self) -> eyre::Result<()> {
-        let path = Self::path()?;
+    pub fn save(&self) -> AppResult<()> {
+        let path = Self::path().map_err(AppError::AppDataError)?;
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)
-                .wrap_err_with(|| format!("failed to create config dir {}", parent.display()))?;
+                .wrap_err_with(|| format!("failed to create config dir {}", parent.display()))
+                .map_err(AppError::AppDataError)?;
         }
-        let contents =
-            serde_json::to_string_pretty(self).wrap_err("failed to serialize settings")?;
+        let contents = serde_json::to_string_pretty(self)
+            .wrap_err("failed to serialize settings")
+            .map_err(AppError::AppDataError)?;
         fs::write(&path, contents)
-            .wrap_err_with(|| format!("failed to write settings to {}", path.display()))?;
+            .wrap_err_with(|| format!("failed to write settings to {}", path.display()))
+            .map_err(AppError::AppDataError)?;
         Ok(())
     }
 }

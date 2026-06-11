@@ -2,9 +2,12 @@ use std::fs;
 use std::path::PathBuf;
 
 use cloudsend_client::auth::{TokenStore, Tokens};
-use eyre::Context;
+use cloudsend_client::error::Error;
+use eyre::Context as _;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+use crate::error::{AppError, AppResult};
 
 /// Persisted application state, written to disk once initial setup succeeds.
 ///
@@ -32,36 +35,44 @@ impl AppState {
 
     /// Location of the state file under the user's config directory,
     /// e.g. `~/.config/cloudsend/state.json` on Linux.
-    pub(crate) fn path() -> eyre::Result<PathBuf> {
+    pub(crate) fn path() -> AppResult<PathBuf> {
         let dir = dirs::config_dir()
-            .ok_or_else(|| eyre::eyre!("could not determine the user config directory"))?;
+            .ok_or_else(|| eyre::eyre!("could not determine the user config directory"))
+            .map_err(AppError::AppDataError)?;
         Ok(dir.join("cloudsend").join("state.json"))
     }
 
     /// Loads the persisted state, returning `None` when setup has not run yet.
-    pub fn load() -> eyre::Result<Option<Self>> {
+    pub fn load() -> AppResult<Option<Self>> {
         let path = Self::path()?;
         if !path.exists() {
             return Ok(None);
         }
 
         let contents = fs::read_to_string(&path)
-            .wrap_err_with(|| format!("failed to read state from {}", path.display()))?;
-        let state = serde_json::from_str(&contents).wrap_err("failed to parse state file")?;
+            .wrap_err_with(|| format!("failed to read state from {}", path.display()))
+            .map_err(AppError::AppDataError)?;
+        let state = serde_json::from_str(&contents)
+            .wrap_err("failed to parse state file")
+            .map_err(AppError::AppDataError)?;
         Ok(Some(state))
     }
 
     /// Writes the state to disk, creating the config directory if needed.
-    pub fn save(&self) -> eyre::Result<()> {
+    pub fn save(&self) -> AppResult<()> {
         let path = Self::path()?;
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)
-                .wrap_err_with(|| format!("failed to create config dir {}", parent.display()))?;
+                .wrap_err_with(|| format!("failed to create config dir {}", parent.display()))
+                .map_err(AppError::AppDataError)?;
         }
 
-        let contents = serde_json::to_string_pretty(self).wrap_err("failed to serialize state")?;
+        let contents = serde_json::to_string_pretty(self)
+            .wrap_err("failed to serialize state")
+            .map_err(AppError::AppDataError)?;
         fs::write(&path, contents)
-            .wrap_err_with(|| format!("failed to write state to {}", path.display()))?;
+            .wrap_err_with(|| format!("failed to write state to {}", path.display()))
+            .map_err(AppError::AppDataError)?;
         Ok(())
     }
 }
@@ -71,8 +82,8 @@ impl TokenStore for AppState {
         &self.tokens
     }
 
-    fn update(&mut self, new_tokens: &Tokens) -> eyre::Result<()> {
+    fn update(&mut self, new_tokens: &Tokens) -> Result<(), Error> {
         self.tokens = new_tokens.clone();
-        self.save()
+        self.save().map_err(|_| Error::TokenStoreError)
     }
 }

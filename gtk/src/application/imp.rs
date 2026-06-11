@@ -47,7 +47,10 @@ impl ApplicationImpl for CloudsendApplication {
     fn startup(&self) {
         self.parent_startup();
         load_styles();
-        self.setup_background();
+
+        if cloudsend_shared::is_set_up() {
+            self.setup_background();
+        }
     }
 
     fn command_line(&self, cmd: &gio::ApplicationCommandLine) -> glib::ExitCode {
