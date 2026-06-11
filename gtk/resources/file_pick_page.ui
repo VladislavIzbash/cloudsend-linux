@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
   <template class="FilePickPage" parent="AdwNavigationPage">
-    <property name="title">Send File</property>
+    <property name="title" translatable="yes">Send File</property>
     <property name="tag">file-pick</property>
     <property name="child">
       <object class="AdwToolbarView">
@@ -19,11 +19,11 @@
                on it while a drag hovers (see ensure_dnd_css). -->
           <object class="AdwStatusPage" id="drop_area">
             <property name="icon-name">document-send-symbolic</property>
-            <property name="title">Drag a File Here</property>
-            <property name="description">or choose one from your computer</property>
+            <property name="title" translatable="yes">Drag a File Here</property>
+            <property name="description" translatable="yes">or choose one from your computer</property>
             <property name="child">
               <object class="GtkButton" id="choose_button">
-                <property name="label">Choose File…</property>
+                <property name="label" translatable="yes">Choose File…</property>
                 <property name="halign">center</property>
                 <style>
                   <class name="pill"/>

@@ -31,8 +31,7 @@ fn compile_translations() {
     // Expose the locale root to the crate so it can bindtextdomain to it.
     println!("cargo:rustc-env=LOCALE_DIR={}", locale_dir.display());
 
-    let entries = fs::read_dir(PO_DIR)
-        .unwrap_or_else(|e| panic!("failed to read {PO_DIR}: {e}"));
+    let entries = fs::read_dir(PO_DIR).unwrap_or_else(|e| panic!("failed to read {PO_DIR}: {e}"));
 
     for entry in entries {
         let path = entry.expect("failed to read dir entry").path();

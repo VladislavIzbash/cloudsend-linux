@@ -4,12 +4,12 @@ use std::path::PathBuf;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use async_channel::Receiver;
-use cloudsend_shared::Session;
 use cloudsend_shared::background::BackgroundEvent;
 use cloudsend_shared::client::types::subscription::SendMessage;
 use cloudsend_shared::notify::Notifier;
 use cloudsend_shared::session::{DownloadProgress, ListenEvent};
 use cloudsend_shared::settings::Settings;
+use cloudsend_shared::{Session, format_size};
 use gettextrs::gettext;
 use gtk::{gdk, gio, glib};
 use uuid::Uuid;
@@ -122,7 +122,7 @@ impl CloudsendApplication {
             .unwrap_or_else(|| APP_ID.to_owned());
         glib::spawn_future_local(async move {
             match cloudsend_shared::background::request_background(
-                "Cloudsend keeps running to receive incoming files".to_owned(),
+                gettext("Cloudsend keeps running to receive incoming files"),
                 vec![command],
             )
             .await
@@ -145,7 +145,8 @@ impl CloudsendApplication {
         // Launched to send a specific file: open on the Send tab with the file
         // preselected, so choosing a device goes straight to the transfer.
         if let Some(path) = send_file {
-            ui.send_screen.set_preselected_file(gio::File::for_path(path));
+            ui.send_screen
+                .set_preselected_file(gio::File::for_path(path));
             ui.view_stack.set_visible_child(&ui.send_screen);
         }
 
@@ -165,7 +166,8 @@ impl CloudsendApplication {
         let receive_screen = ReceiveScreen::new();
         receive_screen.reload_history();
         let send_screen = SendScreen::new();
-        let (window, view_stack) = build_window(self.obj().upcast_ref(), &receive_screen, &send_screen);
+        let (window, view_stack) =
+            build_window(self.obj().upcast_ref(), &receive_screen, &send_screen);
 
         // Back the burger menu's Preferences item, also reachable via Ctrl+,.
         let app = self.obj();
@@ -254,14 +256,8 @@ impl CloudsendApplication {
                     match event {
                         ListenEvent::State(state) => receive_screen.set_connection_state(state),
                         ListenEvent::Message(message) => {
-                            handle_message(
-                                &window,
-                                &receive_screen,
-                                &session,
-                                &notifier,
-                                message,
-                            )
-                            .await
+                            handle_message(&window, &receive_screen, &session, &notifier, message)
+                                .await
                         }
                     }
                 }
@@ -283,8 +279,8 @@ pub(crate) fn build_window(
     send_screen: &SendScreen,
 ) -> (adw::ApplicationWindow, adw::ViewStack) {
     let view_stack = adw::ViewStack::new();
-    view_stack.add_titled_with_icon(receive_screen, None, "Receive", "document-save");
-    view_stack.add_titled_with_icon(send_screen, None, "Send", "document-send");
+    view_stack.add_titled_with_icon(receive_screen, None, &gettext("Receive"), "document-save");
+    view_stack.add_titled_with_icon(send_screen, None, &gettext("Send"), "document-send");
 
     let header = adw::HeaderBar::builder()
         .title_widget(
@@ -298,12 +294,12 @@ pub(crate) fn build_window(
     // Standard GNOME primary ("hamburger") menu. Its items fire app-level
     // actions; the accelerators for those are installed in `build_main_ui`.
     let menu = gio::Menu::new();
-    menu.append(Some("_Preferences"), Some("app.preferences"));
+    menu.append(Some(&gettext("_Preferences")), Some("app.preferences"));
     header.pack_end(
         &gtk::MenuButton::builder()
             .icon_name("open-menu-symbolic")
             .menu_model(&menu)
-            .tooltip_text("Main Menu")
+            .tooltip_text(gettext("Main Menu"))
             .primary(true)
             .build(),
     );
@@ -357,7 +353,18 @@ pub(crate) async fn handle_message(
                 file_size,
             );
         } else {
-            notifier.notify_incoming(transfer_uuid, &sender, &filename, file_size);
+            notifier.notify_incoming(
+                transfer_uuid,
+                filename.clone(),
+                file_size,
+                gettext("Accept file?"),
+                gettext("%sender wants to send %filename (%file_size)")
+                    .replace("%sender", &sender)
+                    .replace("%filename", &filename)
+                    .replace("%file_size", &format_size(file_size)),
+                gettext("Accept"),
+                gettext("Reject"),
+            );
         }
         return;
     }
@@ -387,15 +394,20 @@ async fn prompt_accept(
     file_size: u64,
 ) -> bool {
     let alert = adw::AlertDialog::builder()
-        .heading("Accept file?")
-        .body(format!(
-            "{sender} wants to send {filename} ({})",
-            cloudsend_shared::format_size(file_size),
-        ))
+        .heading(gettext("Accept file?"))
+        .body(
+            gettext("%sender wants to send %filename (%file_size)")
+                .replace("%sender", sender)
+                .replace("%filename", filename)
+                .replace("%file_size", &cloudsend_shared::format_size(file_size)),
+        )
         .default_response("reject")
         .close_response("reject")
         .build();
-    alert.add_responses(&[("reject", "Reject"), ("accept", "Accept")]);
+    alert.add_responses(&[
+        ("reject", &gettext("Reject")),
+        ("accept", &gettext("Accept")),
+    ]);
     alert.set_response_appearance("accept", adw::ResponseAppearance::Suggested);
 
     alert.choose_future(Some(window)).await == "accept"

@@ -8,8 +8,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-06-11 20:12+0300\n"
-"PO-Revision-Date: 2026-06-11 20:55+0300\n"
+"POT-Creation-Date: 2026-06-11 22:12+0300\n"
+"PO-Revision-Date: 2026-06-11 22:14+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ru\n"
@@ -18,10 +18,225 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Poedit 3.9\n"
 
+#: ../gtk/resources/receive_screen.ui:27
+msgid "Active"
+msgstr "Текущая передача"
+
 #: ../gtk/resources/receive_screen.ui:46
 msgid "Recent"
 msgstr "Полученные файлы"
 
-#: ../gtk/src/application/imp.rs:316
+#: ../gtk/resources/file_pick_page.ui:4
+msgid "Send File"
+msgstr "Отправить файл"
+
+#: ../gtk/resources/file_pick_page.ui:22
+msgid "Drag a File Here"
+msgstr "Перетащите файл в эту область"
+
+#: ../gtk/resources/file_pick_page.ui:23
+msgid "or choose one from your computer"
+msgstr "или выберите файл с компьютера"
+
+#: ../gtk/resources/file_pick_page.ui:26
+msgid "Choose File…"
+msgstr "Выбрать файл…"
+
+#: ../gtk/resources/transfer_page.ui:4
+msgid "Sending"
+msgstr "Отправка"
+
+#: ../gtk/resources/transfer_page.ui:78
+msgid "Cancel"
+msgstr "Отменить"
+
+#: ../gtk/resources/transfer_page.ui:97
+msgid "File Sent"
+msgstr "Файл отправлен"
+
+#: ../gtk/resources/transfer_page.ui:100
+msgid "Send Another File"
+msgstr "Отправить ещё"
+
+#: ../gtk/resources/transfer_page.ui:119
+msgid "Transfer Failed"
+msgstr "Ошибка отправки"
+
+#: ../gtk/resources/transfer_page.ui:122 ../gtk/resources/send_screen.ui:58
+msgid "Try Again"
+msgstr "Попробовать ещё раз"
+
+#: ../gtk/resources/send_screen.ui:10
+msgid "Select Device"
+msgstr "Выберите устройство"
+
+#: ../gtk/resources/send_screen.ui:23
+msgid "Refresh"
+msgstr "Обновить"
+
+#: ../gtk/resources/send_screen.ui:55
+msgid "Could Not Load Devices"
+msgstr "Не удалось загрузить список устройств"
+
+#: ../gtk/resources/send_screen.ui:77
+msgid "No Devices"
+msgstr "Список устройств пуст"
+
+#: ../gtk/resources/send_screen.ui:78
+msgid "No other devices are registered on your account."
+msgstr "Пока что другие устройства не зарегистрированы."
+
+#: ../gtk/resources/setup_window.ui:4
+msgid "Initial setup"
+msgstr "Первичная настройка"
+
+#: ../gtk/resources/setup_window.ui:13
+msgid "Login"
+msgstr "Войти"
+
+#: ../gtk/resources/setup_window.ui:26
+msgid "Exit"
+msgstr "Закрыть"
+
+#: ../gtk/resources/setup_window.ui:47
+msgid "Server base url"
+msgstr "Базовый url сервера"
+
+#: ../gtk/resources/setup_window.ui:57
+msgid "Device name"
+msgstr "Название устройства"
+
+#: ../gtk/resources/setup_window.ui:66
+msgid "Authentication"
+msgstr "Аутентификация"
+
+#: ../gtk/resources/setup_window.ui:75
+msgid "Username"
+msgstr "Имя пользователя"
+
+#: ../gtk/resources/setup_window.ui:89
+msgid "Password"
+msgstr "Пароль"
+
+#: ../gtk/resources/setup_window.ui:113
+msgid "Logging in"
+msgstr "Выполняется вход"
+
+#: ../gtk/resources/setup_window.ui:120
+msgid "Error"
+msgstr "Ошибка"
+
+#: ../gtk/nautilus/cloudsend-nautilus.c:98
+msgid "Send with Cloudsend"
+msgstr "Отправить на устройство"
+
+#: ../gtk/nautilus/cloudsend-nautilus.c:99
+msgid "Send this file with Cloudsend"
+msgstr "Отправить этот файл с помощью Cloudsend"
+
+#: ../gtk/src/send/mod.rs:137
+msgid "Online"
+msgstr "В сети"
+
+#: ../gtk/src/send/mod.rs:139
+msgid "Offline"
+msgstr "Не в сети"
+
+#: ../gtk/src/send/transfer/mod.rs:41
+msgid "That file can't be sent — it has no local path."
+msgstr "Не удалалось отправить файл - файл не существует."
+
+#: ../gtk/src/send/transfer/mod.rs:52
+msgid "Could not read the file: %err"
+msgstr "Не удалась прочитать файл: %err"
+
+#: ../gtk/src/send/transfer/mod.rs:60
+msgid "Sending <b>%filename</b> to <b>%device_name</b>"
+msgstr "Отправка <b>%filename</b> на <b>%device_name</b>"
+
+#: ../gtk/src/send/transfer/mod.rs:86
+msgid "Waiting for %device_name to accept…"
+msgstr "Оправлен запрос на %device_name…"
+
+#: ../gtk/src/preferences.rs:16
+msgid "Download Directory"
+msgstr "Папка для загрузок"
+
+#: ../gtk/src/preferences.rs:28
+msgid "Choose a folder"
+msgstr "Выберите папку"
+
+#: ../gtk/src/preferences.rs:57
+msgid "Auto-Accept Transfers"
+msgstr "Автоматическое принятие"
+
+#: ../gtk/src/preferences.rs:58
+msgid "Accept incoming files without asking"
+msgstr "Принимать входящие файлы без подтверждения"
+
+#: ../gtk/src/receive/mod.rs:62
+msgid "Connecting…"
+msgstr "Подключение…"
+
+#: ../gtk/src/receive/mod.rs:63
+msgid "Reconnecting…"
+msgstr "Переподключение…"
+
+#: ../gtk/src/receive/mod.rs:66
+msgid "Disconnected. Trying to reconnect…"
+msgstr "Отключено. Переподключение…"
+
+#: ../gtk/src/receive/imp.rs:95 ../gtk/src/receive/imp.rs:107
+msgid "Could not open file"
+msgstr "Не удалось открыть файл"
+
+#: ../gtk/src/receive/imp.rs:96
+msgid "%path no longer exists."
+msgstr "%path больше не существует."
+
+#: ../gtk/src/receive/imp.rs:123
+msgid "OK"
+msgstr "ОК"
+
+#: ../gtk/src/application/imp.rs:125
+msgid "Cloudsend keeps running to receive incoming files"
+msgstr "Cloudsend необходимо работать в фоне для получения файлов"
+
+#: ../gtk/src/application/imp.rs:282
+msgid "Receive"
+msgstr "Получить"
+
+#: ../gtk/src/application/imp.rs:283
+msgid "Send"
+msgstr "Отправить"
+
+#: ../gtk/src/application/imp.rs:297
+msgid "_Preferences"
+msgstr "_Настройки"
+
+#: ../gtk/src/application/imp.rs:302
+msgid "Main Menu"
+msgstr "Главное меню"
+
+#: ../gtk/src/application/imp.rs:312
 msgid "File Transfer"
 msgstr "Передача файлов"
+
+#: ../gtk/src/application/imp.rs:360 ../gtk/src/application/imp.rs:397
+msgid "Accept file?"
+msgstr "Принять файл?"
+
+#: ../gtk/src/application/imp.rs:361 ../gtk/src/application/imp.rs:399
+msgid "%sender wants to send %filename (%file_size)"
+msgstr "%sender хочет отправить %filename (%file_size)"
+
+#: ../gtk/src/application/imp.rs:365 ../gtk/src/application/imp.rs:409
+msgid "Accept"
+msgstr "Принять"
+
+#: ../gtk/src/application/imp.rs:366 ../gtk/src/application/imp.rs:408
+msgid "Reject"
+msgstr "Отклонить"
+
+#~ msgid "%sender wants to send %filename ({%file_size})"
+#~ msgstr "%sender хочет отправить %filename ({%file_size})"

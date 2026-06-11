@@ -55,28 +55,26 @@ impl Notifier {
     pub fn notify_incoming(
         &self,
         transfer_uuid: Uuid,
-        sender_name: &str,
-        filename: &str,
+        filename: String,
         file_size: u64,
+        title: String,
+        body: String,
+        accept_text: String,
+        reject_text: String,
     ) {
         let tx = self.tx.clone();
-        let body = format!(
-            "{sender_name} wants to send {filename} ({})",
-            format_size(file_size),
-        );
-        let filename = filename.to_owned();
 
         // notify-rust's show()/wait_for_action are blocking (they drive a zbus
         // connection inline), so run them on the runtime's blocking pool rather
         // than tying up an async worker until the user reacts.
         crate::runtime().spawn_blocking(move || {
             let handle = Notification::new()
-                .summary("Incoming file")
+                .summary(&title)
                 .body(&body)
                 .appname("Cloudsend")
                 .icon("document-send")
-                .action("accept", "Accept")
-                .action("reject", "Reject")
+                .action("accept", &accept_text)
+                .action("reject", &reject_text)
                 // Critical + Never so the banner stays put until the user
                 // answers: GNOME (and most daemons) won't auto-expire a critical
                 // notification, where a normal one slides away after a few

@@ -6,6 +6,7 @@ use std::time::Duration;
 use adw::prelude::*;
 use cloudsend_shared::Session;
 use cloudsend_shared::session::UploadProgress;
+use gettextrs::gettext;
 use gtk::subclass::prelude::ObjectSubclassIsExt as _;
 use gtk::{gio, glib};
 use uuid::Uuid;
@@ -37,7 +38,7 @@ impl TransferPage {
         let imp = self.imp();
 
         let Some(path) = file.path() else {
-            self.show_error("That file can't be sent — it has no local path.");
+            self.show_error(&gettext("That file can't be sent — it has no local path."));
             return;
         };
         let filename = path
@@ -47,17 +48,19 @@ impl TransferPage {
         let file_size = match std::fs::metadata(&path) {
             Ok(meta) => meta.len(),
             Err(err) => {
-                self.show_error(&format!("Could not read the file: {err}"));
+                self.show_error(
+                    &gettext("Could not read the file: %err").replace("%err", &err.to_string()),
+                );
                 return;
             }
         };
 
         self.set_title(&filename);
-        imp.title_label.set_markup(&format!(
-            "Sending <b>{}</b> to <b>{}</b>",
-            glib::markup_escape_text(&filename),
-            glib::markup_escape_text(device_name),
-        ));
+        imp.title_label.set_markup(
+            &gettext("Sending <b>%filename</b> to <b>%device_name</b>")
+                .replace("%filename", &glib::markup_escape_text(&filename))
+                .replace("%device_name", &glib::markup_escape_text(device_name)),
+        );
 
         let _ = imp.params.set(TransferParams {
             session,
@@ -79,8 +82,10 @@ impl TransferPage {
         };
         imp.file_size.set(params.file_size);
 
-        imp.bytes_label
-            .set_label(&format!("Waiting for {} to accept…", params.device_name));
+        imp.bytes_label.set_label(
+            &gettext("Waiting for %device_name to accept…")
+                .replace("%device_name", &params.device_name),
+        );
         imp.speed_label.set_label("");
         imp.progress_bar.set_fraction(0.0);
         imp.stack.set_visible_child_name("progress");

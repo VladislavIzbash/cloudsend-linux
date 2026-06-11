@@ -5,6 +5,7 @@ mod transfer;
 use adw::prelude::*;
 use cloudsend_shared::Session;
 use cloudsend_shared::client::types::devices::DeviceResponse;
+use gettextrs::gettext;
 use gtk::subclass::prelude::ObjectSubclassIsExt as _;
 use gtk::{gio, glib};
 use uuid::Uuid;
@@ -133,9 +134,9 @@ fn device_row(device: &DeviceResponse) -> adw::ActionRow {
     let row = adw::ActionRow::builder()
         .title(glib::markup_escape_text(&device.name))
         .subtitle(if device.available {
-            "Online"
+            gettext("Online")
         } else {
-            "Offline"
+            gettext("Offline")
         })
         .activatable(true)
         .build();

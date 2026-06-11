@@ -67,7 +67,6 @@ impl FilePickPage {
         ));
 
         self.imp().drop_area.add_controller(target);
-        ensure_dnd_css();
     }
 
     /// Forwards the chosen file to the registered handler, which moves the flow
@@ -77,31 +76,4 @@ impl FilePickPage {
             callback(file.clone());
         }
     }
-}
-
-/// Installs the style that highlights the drop zone while a drag hovers over
-/// it, once for the whole process. GTK toggles the `:drop(active)` state; this
-/// only supplies its (otherwise undefined) appearance for our status page.
-fn ensure_dnd_css() {
-    use std::sync::Once;
-
-    static ONCE: Once = Once::new();
-    ONCE.call_once(|| {
-        let Some(display) = gdk::Display::default() else {
-            return;
-        };
-        let provider = gtk::CssProvider::new();
-        provider.load_from_data(
-            ".drop-zone:drop(active) {
-                 background-color: alpha(@accent_bg_color, 0.1);
-                 border-radius: 12px;
-                 box-shadow: inset 0 0 0 2px @accent_color;
-             }",
-        );
-        gtk::style_context_add_provider_for_display(
-            &display,
-            &provider,
-            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-        );
-    });
 }

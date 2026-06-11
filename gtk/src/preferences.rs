@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use adw::prelude::*;
 use cloudsend_shared::settings::Settings;
+use gettextrs::gettext;
 use gtk::{gio, glib};
 
 /// Opens the preferences dialog, presented over `parent`. Each control reads the
@@ -12,7 +13,7 @@ pub(crate) fn show(parent: &impl IsA<gtk::Widget>) {
     // Download directory: editable by hand (committed with the apply button /
     // Enter) or chosen through the folder picker.
     let dir_row = adw::EntryRow::builder()
-        .title("Download Directory")
+        .title(gettext("Download Directory"))
         .text(settings.download_dir.to_string_lossy())
         .show_apply_button(true)
         .build();
@@ -24,7 +25,7 @@ pub(crate) fn show(parent: &impl IsA<gtk::Widget>) {
         .icon_name("folder-open-symbolic")
         .valign(gtk::Align::Center)
         .css_classes(["flat"])
-        .tooltip_text("Choose a folder")
+        .tooltip_text(gettext("Choose a folder"))
         .build();
     pick.connect_clicked(glib::clone!(
         #[weak]
@@ -32,7 +33,7 @@ pub(crate) fn show(parent: &impl IsA<gtk::Widget>) {
         move |button| {
             let parent = button.root().and_downcast::<gtk::Window>();
             gtk::FileDialog::builder()
-                .title("Select Download Directory")
+                .title(gettext("Select Download Directory"))
                 .build()
                 .select_folder(
                     parent.as_ref(),
@@ -53,8 +54,8 @@ pub(crate) fn show(parent: &impl IsA<gtk::Widget>) {
     dir_row.add_suffix(&pick);
 
     let auto_accept_row = adw::SwitchRow::builder()
-        .title("Auto-Accept Transfers")
-        .subtitle("Accept incoming files without asking")
+        .title(gettext("Auto-Accept Transfers"))
+        .subtitle(gettext("Accept incoming files without asking"))
         .active(settings.auto_accept)
         .build();
     auto_accept_row.connect_active_notify(|row| {

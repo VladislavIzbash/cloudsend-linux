@@ -19,6 +19,7 @@
 #include <gio/gio.h>
 #include <glib-object.h>
 #include <nautilus-extension.h>
+#include <libintl.h>
 
 typedef struct
 {
@@ -94,8 +95,8 @@ cloudsend_get_file_items (NautilusMenuProvider *provider, GList *files)
 
     NautilusMenuItem *item = nautilus_menu_item_new (
         "CloudsendExtension::send",
-        "Send with Cloudsend",
-        "Send this file with Cloudsend",
+        gettext("Send with Cloudsend"),
+        gettext("Send this file with Cloudsend"),
         NULL);
     /* The path is owned by the item and freed when the item is destroyed. */
     g_object_set_data_full (G_OBJECT (item), "cloudsend-path", path, g_free);
@@ -130,6 +131,8 @@ cloudsend_extension_class_finalize (CloudsendExtensionClass *klass)
 void
 nautilus_module_initialize (GTypeModule *module)
 {
+    textdomain("cloudsend");
+
     static const GTypeInfo info = {
         sizeof (CloudsendExtensionClass),
         NULL,

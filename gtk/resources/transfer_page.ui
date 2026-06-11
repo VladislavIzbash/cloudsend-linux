@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
   <template class="TransferPage" parent="AdwNavigationPage">
-    <property name="title">Sending</property>
+    <property name="title" translatable="yes">Sending</property>
     <property name="tag">transfer</property>
     <property name="child">
       <object class="AdwToolbarView">
@@ -75,7 +75,7 @@
 
                     <child>
                       <object class="GtkButton" id="cancel_button">
-                        <property name="label">Cancel</property>
+                        <property name="label" translatable="yes">Cancel</property>
                         <property name="halign">center</property>
                         <property name="margin-top">6</property>
                         <style>
@@ -94,10 +94,10 @@
                 <property name="child">
                   <object class="AdwStatusPage" id="success_page">
                     <property name="icon-name">checkmark-symbolic</property>
-                    <property name="title">File Sent</property>
+                    <property name="title" translatable="yes">File Sent</property>
                     <property name="child">
                       <object class="GtkButton" id="done_button">
-                        <property name="label">Send Another File</property>
+                        <property name="label" translatable="yes">Send Another File</property>
                         <property name="halign">center</property>
                         <style>
                           <class name="pill"/>
@@ -116,10 +116,10 @@
                 <property name="child">
                   <object class="AdwStatusPage" id="error_page">
                     <property name="icon-name">dialog-error-symbolic</property>
-                    <property name="title">Transfer Failed</property>
+                    <property name="title" translatable="yes">Transfer Failed</property>
                     <property name="child">
                       <object class="GtkButton" id="retry_button">
-                        <property name="label">Try Again</property>
+                        <property name="label" translatable="yes">Try Again</property>
                         <property name="halign">center</property>
                         <style>
                           <class name="pill"/>

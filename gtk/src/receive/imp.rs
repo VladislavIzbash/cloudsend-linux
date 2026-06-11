@@ -2,6 +2,7 @@ use std::cell::OnceCell;
 
 use adw::prelude::*;
 use adw::subclass::prelude::*;
+use gettextrs::gettext;
 use gtk::{CompositeTemplate, TemplateChild, gio, glib};
 
 use crate::receive::history::HistoryEntry;
@@ -91,8 +92,8 @@ impl ObjectImpl for ReceiveScreen {
             if !file.query_exists(gio::Cancellable::NONE) {
                 show_error_dialog(
                     parent.as_ref(),
-                    "Could not open file",
-                    &format!("{} no longer exists.", path.display()),
+                    &gettext("Could not open file"),
+                    &gettext("%path no longer exists.").replace("%path", &path.to_string_lossy()),
                 );
                 return;
             }
@@ -101,7 +102,11 @@ impl ObjectImpl for ReceiveScreen {
             // the portal chooser a FileLauncher would pop up.
             let context = list_view.display().app_launch_context();
             if let Err(err) = gio::AppInfo::launch_default_for_uri(&file.uri(), Some(&context)) {
-                show_error_dialog(parent.as_ref(), "Could not open file", &err.to_string());
+                show_error_dialog(
+                    parent.as_ref(),
+                    &gettext("Could not open file"),
+                    &err.to_string(),
+                );
             }
         });
 
@@ -115,6 +120,6 @@ impl BinImpl for ReceiveScreen {}
 /// Shows a simple error dialog parented to `parent`.
 fn show_error_dialog(parent: Option<&gtk::Window>, heading: &str, body: &str) {
     let dialog = adw::AlertDialog::new(Some(heading), Some(body));
-    dialog.add_response("ok", "OK");
+    dialog.add_response("ok", &gettext("OK"));
     dialog.present(parent);
 }

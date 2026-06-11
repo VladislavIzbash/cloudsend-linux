@@ -7,7 +7,7 @@
       <object class="AdwNavigationView" id="nav_view">
         <child>
           <object class="AdwNavigationPage">
-            <property name="title">Select Device</property>
+            <property name="title" translatable="yes">Select Device</property>
             <property name="tag">device-select</property>
             <property name="child">
               <object class="AdwToolbarView">
@@ -20,7 +20,7 @@
                     <child type="end">
                       <object class="GtkButton" id="refresh_button">
                         <property name="icon-name">view-refresh-symbolic</property>
-                        <property name="tooltip-text">Refresh</property>
+                        <property name="tooltip-text" translatable="yes">Refresh</property>
                       </object>
                     </child>
                   </object>
@@ -52,10 +52,10 @@
                         <property name="child">
                           <object class="AdwStatusPage" id="error_page">
                             <property name="icon-name">network-error-symbolic</property>
-                            <property name="title">Could Not Load Devices</property>
+                            <property name="title" translatable="yes">Could Not Load Devices</property>
                             <property name="child">
                               <object class="GtkButton" id="retry_button">
-                                <property name="label">Try Again</property>
+                                <property name="label" translatable="yes">Try Again</property>
                                 <property name="halign">center</property>
                                 <style>
                                   <class name="pill"/>
@@ -74,8 +74,8 @@
                         <property name="child">
                           <object class="AdwStatusPage">
                             <property name="icon-name">network-workgroup-symbolic</property>
-                            <property name="title">No Devices</property>
-                            <property name="description">No other devices are registered on your account.</property>
+                            <property name="title" translatable="yes">No Devices</property>
+                            <property name="description" translatable="yes">No other devices are registered on your account.</property>
                           </object>
                         </property>
                       </object>

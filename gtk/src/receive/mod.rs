@@ -4,6 +4,7 @@ mod transfer;
 
 use cloudsend_shared::history::History;
 use cloudsend_shared::session::ConnectionState;
+use gettextrs::gettext;
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::ObjectSubclassIsExt as _;
@@ -58,9 +59,12 @@ impl ReceiveScreen {
                 banner.set_revealed(false);
                 return;
             }
-            ConnectionState::Connecting => ("connecting", "Connecting…"),
-            ConnectionState::Reconnecting => ("reconnecting", "Reconnecting…"),
-            ConnectionState::Disconnected => ("disconnected", "Disconnected. Trying to reconnect…"),
+            ConnectionState::Connecting => ("connecting", &gettext("Connecting…")),
+            ConnectionState::Reconnecting => ("reconnecting", &gettext("Reconnecting…")),
+            ConnectionState::Disconnected => (
+                "disconnected",
+                &gettext("Disconnected. Trying to reconnect…"),
+            ),
         };
 
         // The status class drives the banner's background colour (defined in

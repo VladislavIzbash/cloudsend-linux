@@ -40,4 +40,3 @@ fn init_gettext() {
         eprintln!("failed to set text domain: {err}");
     }
 }
-
