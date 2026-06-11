@@ -68,7 +68,7 @@ impl TransferItem {
     pub fn set_file_size(&self, size: u64) {
         let imp = self.imp();
         imp.file_size.set(size);
-        imp.size_label.set_label(&crate::format_size(size));
+        imp.size_label.set_label(&cloudsend_shared::format_size(size));
         self.queue_draw();
     }
 

@@ -157,8 +157,8 @@ impl TransferPage {
         imp.progress_bar.set_fraction(0.0);
         imp.bytes_label.set_label(&format!(
             "{} of {}",
-            crate::format_size(0),
-            crate::format_size(imp.file_size.get()),
+            cloudsend_shared::format_size(0),
+            cloudsend_shared::format_size(imp.file_size.get()),
         ));
         imp.speed_label.set_label("");
     }
@@ -176,13 +176,13 @@ impl TransferPage {
         imp.progress_bar.set_fraction(fraction);
         imp.bytes_label.set_label(&format!(
             "{} of {}",
-            crate::format_size(sent),
-            crate::format_size(total),
+            cloudsend_shared::format_size(sent),
+            cloudsend_shared::format_size(total),
         ));
         // Stays blank until the first rate is available.
         if speed > 0 {
             imp.speed_label
-                .set_label(&format!("{}/s", crate::format_size(speed)));
+                .set_label(&format!("{}/s", cloudsend_shared::format_size(speed)));
         }
     }
 
