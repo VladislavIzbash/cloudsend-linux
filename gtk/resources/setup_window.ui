@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <template class="SetupWindow" parent="AdwWindow">
+  <template class="SetupDialog" parent="AdwDialog">
     <property name="title" translatable="yes">Initial setup</property>
-    <child>
+    <property name="content-width">400</property>
+    <property name="child">
       <object class="AdwToolbarView">
         <child type="top">
           <object class="AdwHeaderBar">
@@ -13,7 +14,7 @@
                 <property name="label" translatable="yes">Login</property>
                 <property 
                   name="sensitive"
-                  bind-source="SetupWindow"
+                  bind-source="SetupDialog"
                   bind-property="form-enabled" />
                 <style>
                   <class name="suggested-action"/>
@@ -48,7 +49,7 @@
                     <property name="text">http://localhost:2000</property>
                     <property 
                       name="sensitive"
-                      bind-source="SetupWindow"
+                      bind-source="SetupDialog"
                       bind-property="form-enabled" />
                   </object>
                 </child>
@@ -57,7 +58,7 @@
                     <property name="title" translatable="yes">Device name</property>
                     <property 
                       name="sensitive"
-                      bind-source="SetupWindow"
+                      bind-source="SetupDialog"
                       bind-property="form-enabled" />
                   </object>
                 </child>
@@ -66,7 +67,7 @@
                     <property name="title" translatable="yes">Authentication</property>
                     <property 
                       name="sensitive"
-                      bind-source="SetupWindow"
+                      bind-source="SetupDialog"
                       bind-property="form-enabled" />
                   </object>
                 </child>
@@ -80,7 +81,7 @@
                       bind-flags="sync-create" />
                     <property 
                       name="sensitive"
-                      bind-source="SetupWindow"
+                      bind-source="SetupDialog"
                       bind-property="form-enabled" />
                   </object>
                 </child>
@@ -94,7 +95,7 @@
                       bind-flags="sync-create" />
                     <property 
                       name="sensitive"
-                      bind-source="SetupWindow"
+                      bind-source="SetupDialog"
                       bind-property="form-enabled" />
                   </object>
                 </child>
@@ -129,6 +130,6 @@
           </object>
         </property>
       </object>
-    </child>
+    </property>
   </template>
 </interface>

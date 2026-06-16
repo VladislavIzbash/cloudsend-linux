@@ -1,4 +1,4 @@
-use std::cell::OnceCell;
+use std::cell::{Cell, OnceCell, RefCell};
 use std::path::PathBuf;
 
 use adw::prelude::*;
@@ -17,18 +17,22 @@ use uuid::Uuid;
 use crate::APP_ID;
 use crate::receive::{ReceiveScreen, TransferItem, TransferKind};
 use crate::send::SendScreen;
-use crate::setup::SetupWindow;
+use crate::setup::SetupDialog;
 
 /// The single main-window instance and the screens addressed when it is reused.
 #[derive(Clone)]
 struct MainUi {
     window: adw::ApplicationWindow,
+    receive_screen: ReceiveScreen,
     send_screen: SendScreen,
     view_stack: adw::ViewStack,
+    /// Whether [`CloudsendApplication::start_session`] has already run, so the
+    /// session is restored and listened to at most once.
+    session_started: Cell<bool>,
     /// The background listen channel of messages and connection-state changes;
-    /// closing it ends listening with a graceful websocket close. `None` if the
-    /// session failed to restore.
-    messages: Option<Receiver<ListenEvent>>,
+    /// closing it ends listening with a graceful websocket close. `None` until
+    /// the session is started, or if it failed to restore.
+    messages: RefCell<Option<Receiver<ListenEvent>>>,
 }
 
 #[derive(Default)]
@@ -135,12 +139,31 @@ impl CloudsendApplication {
     }
 
     pub(super) fn show_main(&self, send_file: Option<PathBuf>) {
+        let ui = self.ui.get_or_init(|| self.build_main_ui());
+
+        // Setup hasn't run yet: present the (empty) main window and overlay the
+        // setup form as a modal dialog. Completing it restores the session and
+        // dismissing it (Exit/Escape) exits the app, both via `closed` below.
         if !cloudsend_shared::is_set_up() {
-            SetupWindow::new(self.obj().upcast_ref()).present();
+            ui.window.present();
+
+            let dialog = SetupDialog::new();
+            dialog.connect_closed(glib::clone!(
+                #[weak(rename_to = app)]
+                self.obj(),
+                move |_| {
+                    if cloudsend_shared::is_set_up() {
+                        app.show_main(None);
+                    } else {
+                        app.imp().quit();
+                    }
+                }
+            ));
+            dialog.present(Some(&ui.window));
             return;
         }
 
-        let ui = self.ui.get_or_init(|| self.build_main_ui());
+        self.start_session(ui);
 
         // Launched to send a specific file: open on the Send tab with the file
         // preselected, so choosing a device goes straight to the transfer.
@@ -156,12 +179,17 @@ impl CloudsendApplication {
     /// Closes the listen channel for a graceful websocket shutdown, then exits.
     /// The `hold()` keeps us alive on window close, so this is the only way out.
     fn quit(&self) {
-        if let Some(messages) = self.ui.get().and_then(|ui| ui.messages.as_ref()) {
+        if let Some(ui) = self.ui.get()
+            && let Some(messages) = ui.messages.borrow().as_ref()
+        {
             messages.close();
         }
         self.obj().quit();
     }
 
+    /// Builds the main window and its screens. The session is *not* started here
+    /// (it may not exist yet during initial setup); [`Self::start_session`] does
+    /// that once setup is known to be complete.
     fn build_main_ui(&self) -> MainUi {
         let receive_screen = ReceiveScreen::new();
         receive_screen.reload_history();
@@ -180,28 +208,48 @@ impl CloudsendApplication {
         app.add_action(&preferences);
         app.set_accels_for_action("app.preferences", &["<Primary>comma"]);
 
-        // Closing the window only hides it; the app keeps running in the
-        // background (status icon + hold) and stays connected to receive files.
-        // A Quit from the status icon is what actually exits.
+        // Once set up, closing the window only hides it; the app keeps running in
+        // the background (status icon + hold) and stays connected to receive
+        // files, and a Quit from the status icon is what actually exits. Before
+        // setup there is no background to fall back to, so closing exits.
         window.connect_close_request(|window| {
-            window.set_visible(false);
-            glib::Propagation::Stop
+            if cloudsend_shared::is_set_up() {
+                window.set_visible(false);
+                glib::Propagation::Stop
+            } else {
+                glib::Propagation::Proceed
+            }
         });
+
+        MainUi {
+            window,
+            receive_screen,
+            send_screen,
+            view_stack,
+            session_started: Cell::new(false),
+            messages: RefCell::new(None),
+        }
+    }
+
+    /// Restores the saved session and starts listening for incoming files,
+    /// wiring background notifications into the same screens. Runs at most once;
+    /// later calls (e.g. a second launch) are no-ops.
+    fn start_session(&self, ui: &MainUi) {
+        if ui.session_started.replace(true) {
+            return;
+        }
 
         let session = match Session::from_saved_state() {
             Ok(session) => session,
             Err(err) => {
                 eprintln!("failed to restore session: {err}");
-                return MainUi {
-                    window,
-                    send_screen,
-                    view_stack,
-                    messages: None,
-                };
+                return;
             }
         };
 
-        send_screen.set_session(session.clone());
+        let window = ui.window.clone();
+        let receive_screen = ui.receive_screen.clone();
+        ui.send_screen.set_session(session.clone());
 
         // Background notifications: the notifier posts them, and the buttons the
         // user presses come back as `TransferDecision`s on `decisions`. Drive that
@@ -264,12 +312,7 @@ impl CloudsendApplication {
             }
         ));
 
-        MainUi {
-            window,
-            send_screen,
-            view_stack,
-            messages: Some(messages),
-        }
+        *ui.messages.borrow_mut() = Some(messages);
     }
 }
 

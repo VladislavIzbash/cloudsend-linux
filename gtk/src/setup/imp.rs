@@ -1,16 +1,16 @@
 use std::cell::Cell;
 
-use adw::prelude::ObjectExt as _;
+use adw::prelude::{AdwDialogExt, ObjectExt as _};
 use adw::subclass::prelude::*;
 use cloudsend_shared::setup::{Credentials, SetupParams};
 use gtk::glib::{Properties, clone};
-use gtk::prelude::{EditableExt, GtkWindowExt, WidgetExt};
+use gtk::prelude::{EditableExt, WidgetExt};
 use gtk::{CompositeTemplate, TemplateChild, glib};
 
 #[derive(Debug, Default, CompositeTemplate, Properties)]
 #[template(resource = "/setup_window.ui")]
-#[properties(wrapper_type = super::SetupWindow)]
-pub struct SetupWindow {
+#[properties(wrapper_type = super::SetupDialog)]
+pub struct SetupDialog {
     #[template_child]
     base_url: TemplateChild<adw::EntryRow>,
     #[template_child]
@@ -30,10 +30,10 @@ pub struct SetupWindow {
 }
 
 #[glib::object_subclass]
-impl ObjectSubclass for SetupWindow {
-    const NAME: &'static str = "SetupWindow";
-    type Type = super::SetupWindow;
-    type ParentType = adw::Window;
+impl ObjectSubclass for SetupDialog {
+    const NAME: &'static str = "SetupDialog";
+    type Type = super::SetupDialog;
+    type ParentType = adw::Dialog;
 
     fn class_init(klass: &mut Self::Class) {
         klass.bind_template();
@@ -46,18 +46,17 @@ impl ObjectSubclass for SetupWindow {
 }
 
 #[glib::derived_properties]
-impl ObjectImpl for SetupWindow {
+impl ObjectImpl for SetupDialog {
     fn constructed(&self) {
         self.parent_constructed();
         self.device_name.set_text(&glib::host_name());
     }
 }
-impl WidgetImpl for SetupWindow {}
-impl WindowImpl for SetupWindow {}
-impl AdwWindowImpl for SetupWindow {}
+impl WidgetImpl for SetupDialog {}
+impl AdwDialogImpl for SetupDialog {}
 
 #[gtk::template_callbacks]
-impl SetupWindow {
+impl SetupDialog {
     #[template_callback]
     fn on_exit_clicked(&self) {
         self.obj().close();
@@ -93,11 +92,10 @@ impl SetupWindow {
                 this.obj().set_form_enabled(true);
 
                 match result {
+                    // Setup succeeded: dismissing the dialog hands back to the
+                    // application's `closed` handler, which starts the session now
+                    // that `is_set_up()` is true.
                     Ok(()) => {
-                        let app = this
-                            .obj()
-                            .property::<crate::application::CloudsendApplication>("application");
-                        app.show_main(None);
                         this.obj().close();
                     }
                     Err(err) => {

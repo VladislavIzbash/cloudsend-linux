@@ -3,14 +3,19 @@ mod imp;
 use gtk::glib;
 
 glib::wrapper! {
-    pub struct SetupWindow(ObjectSubclass<imp::SetupWindow>)
-        @extends adw::Window, gtk::Window, gtk::Widget,
-        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget,
-                    gtk::Native, gtk::Root, gtk::ShortcutManager;
+    pub struct SetupDialog(ObjectSubclass<imp::SetupDialog>)
+        @extends adw::Dialog, gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
-impl SetupWindow {
-    pub fn new(app: &adw::Application) -> Self {
-        glib::Object::builder().property("application", app).build()
+impl SetupDialog {
+    pub fn new() -> Self {
+        glib::Object::new()
+    }
+}
+
+impl Default for SetupDialog {
+    fn default() -> Self {
+        Self::new()
     }
 }
