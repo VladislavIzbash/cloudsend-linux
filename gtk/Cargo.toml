@@ -19,5 +19,6 @@ eyre = "0.6"
 devel = []
 
 [build-dependencies]
+cloudsend-i18n = { path = "../i18n" }
 glib-build-tools = "0.22"
 

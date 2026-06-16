@@ -3,6 +3,7 @@ members = [
     "shared",
     "qt",
     "gtk",
+    "i18n",
 ]
 resolver = "2"
 

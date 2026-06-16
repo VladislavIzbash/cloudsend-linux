@@ -365,6 +365,7 @@ name = "cloudsend-gtk"
 version = "0.1.0"
 dependencies = [
  "async-channel",
+ "cloudsend-i18n",
  "cloudsend-shared",
  "eyre",
  "gettext-rs",
@@ -375,9 +376,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cloudsend-i18n"
+version = "0.1.0"
+
+[[package]]
 name = "cloudsend-qt"
 version = "0.1.0"
 dependencies = [
+ "cloudsend-i18n",
  "cloudsend-shared",
  "cxx",
  "cxx-qt",

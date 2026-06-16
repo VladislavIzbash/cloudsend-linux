@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.28)
 
 project(cloudsend)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QmlIntegration)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
@@ -13,9 +13,36 @@ include(ECMUninstallTarget)
 
 include(ECMFindQmlModule)
 ecm_find_qmlmodule(org.kde.kirigami REQUIRED)
-find_package(KF6 REQUIRED COMPONENTS QQC2DesktopStyle)
+find_package(KF6 REQUIRED COMPONENTS I18n QQC2DesktopStyle)
 
-# add_custom_target(kirigami_rust
-#     ALL
-#     COMMAND cargo build --target-dir ${CMAKE_CURRENT_BINARY_DIR}
-# )
+# Drive the Rust/cxx-qt build from CMake and hand it the KI18n paths that
+# `find_package` resolved. The include dirs (joined with `|` so CMake's `;`
+# list separator doesn't split them) and the full library path are passed as
+# environment variables; build.rs consumes them. Generator expressions are
+# evaluated here, so nothing is hardcoded.
+# Build the cargo invocation as a list so the optional --release is either
+# present or absent -- never an empty argument (an inline `$<$<CONFIG:Release>:
+# --release>` genex expands to "" off-Release and, under VERBATIM, gets passed
+# to cargo as a literal '' which fails arg parsing).
+set(cargo_build
+    cargo build
+        -F devel
+        --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml
+        --target-dir ${CMAKE_CURRENT_BINARY_DIR}/cargo
+)
+if(CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+    list(APPEND cargo_build --release)
+endif()
+
+add_custom_target(cloudsend_rust ALL
+    COMMAND ${CMAKE_COMMAND} -E env
+        "KI18N_INCLUDES=$<JOIN:$<TARGET_PROPERTY:KF6::I18n,INTERFACE_INCLUDE_DIRECTORIES>,|>"
+        "QML_INTEGRATION_INCLUDES=$<JOIN:$<TARGET_PROPERTY:Qt6::QmlIntegration,INTERFACE_INCLUDE_DIRECTORIES>,|>"
+        "KI18N_DIR=$<TARGET_LINKER_FILE_DIR:KF6::I18n>"
+        "KI18N_LIBNAME=$<TARGET_LINKER_FILE_BASE_NAME:KF6::I18n>"
+        "KI18N_QML_LIBNAME=$<TARGET_LINKER_FILE_BASE_NAME:KF6::I18nQml>"
+        ${cargo_build}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    USES_TERMINAL
+    VERBATIM
+)

@@ -9,8 +9,8 @@ Kirigami.ApplicationWindow {
     // Unique identifier to reference this object
     id: root
 
-    width: 400
-    height: 300
+    width: 500
+    height: 500
 
     // Window title
     title: "Hello World"
@@ -24,4 +24,12 @@ Kirigami.ApplicationWindow {
             text: "Hel Worl!"
         }
     }
+
+    // Modal setup dialog shown on top of the main window at startup
+    SetupDialog {
+        id: setupDialog
+        onLoginRequested: close()
+    }
+
+    Component.onCompleted: setupDialog.open()
 }
