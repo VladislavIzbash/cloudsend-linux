@@ -2,3 +2,4 @@
 /build
 .qmlls.ini
 /.qtcreator
+/.cargo/config.toml
