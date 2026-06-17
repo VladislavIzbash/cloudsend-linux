@@ -1,41 +1,63 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls as Controls
+import QtQuick.Controls
 import org.kde.kirigami as Kirigami
 import ru.vizbash.cloudsend
 
 Kirigami.Dialog {
-    required property Session session
-
     id: root
+
+    signal setupCompleted()
+
     title: i18n("Initial setup")
     showCloseButton: false
-
-    // Form is wider than the default minimum so labels and fields fit
     preferredWidth: Kirigami.Units.gridUnit * 24
     padding: Kirigami.Units.largeSpacing
+    closePolicy: Popup.NoAutoClose
 
-    closePolicy: Controls.Popup.NoAutoClose
+    QtObject {
+        id: state
+        property bool inputEnabled: true
+    }
 
-    // Exposed values so callers can read what the user entered
-    readonly property alias serverBaseUrl: serverUrlField.text
-    readonly property alias deviceName: deviceNameField.text    
-    readonly property alias authentication: authSwitch.checked
-    readonly property alias username: usernameField.text
-    readonly property alias password: passwordField.text
+    LoginController {
+        id: loginController
 
-    signal loginRequested()
+        onSuccess: {
+            root.footerLeadingComponent = null
+            setupCompleted()
+        }
+
+        onError: {
+            root.footerLeadingComponent = errorInd
+            state.inputEnabled = true
+        }
+    }
+
+    function login() {
+        root.footerLeadingComponent = loadingInd
+        state.inputEnabled = false
+        loginController.login(
+            serverUrlField.text,
+            deviceNameField.text,
+            authSwitch.checked,
+            usernameField.text,
+            passwordField.text
+        )
+    }
 
     Kirigami.FormLayout {
-        Controls.TextField {
+        TextField {
             id: serverUrlField
+            enabled: state.inputEnabled
             Kirigami.FormData.label: i18n("Server base url") + ":"
             placeholderText: "https://cloud.example.com"
             inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase
         }
 
-        Controls.TextField {
+        TextField {
             id: deviceNameField
+            enabled: state.inputEnabled
             Kirigami.FormData.label: i18n("Device name") + ":"
             placeholderText: "My laptop"
             text: Util.hostName()
@@ -45,38 +67,54 @@ Kirigami.Dialog {
             Kirigami.FormData.isSection: true
         }
 
-        Controls.Switch {
+        Switch {
             id: authSwitch
+            enabled: state.inputEnabled
             Kirigami.FormData.label: i18n("Authentication") + ":"
         }
 
-        Controls.TextField {
+        TextField {
             id: usernameField
+            enabled: authSwitch.checked && state.inputEnabled
             Kirigami.FormData.label: i18n("Username") + ":"
-            enabled: authSwitch.checked
             inputMethodHints: Qt.ImhNoAutoUppercase
         }
 
         Kirigami.PasswordField {
             id: passwordField
+            enabled: authSwitch.checked && state.inputEnabled
             Kirigami.FormData.label: i18n("Password") + ":"
-            enabled: authSwitch.checked
         }
     }
 
     customFooterActions: [
         Kirigami.Action {
             text: i18n("Login")
+            enabled: state.inputEnabled
             icon.name: "go-next-symbolic"
-            onTriggered: root.loginRequested()
+            onTriggered: login()
         }
     ]
 
-    footerLeadingComponent: RowLayout {
-        Controls.BusyIndicator {}
+    footerLeadingComponent: null
 
-        Controls.Label {
-            text: i18n("Logging in")
+    Component {
+        id: loadingInd
+
+        RowLayout {
+            BusyIndicator {}
+
+            Label {
+                text: i18n("Logging in")
+            }
+        }
+    }
+    Component {
+        id: errorInd
+
+        Label {
+            text: i18n("Error")
+            color: Kirigami.Theme.negativeTextColor
         }
     }
 }

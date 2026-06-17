@@ -70,3 +70,14 @@ where
         .expect("runtime task was dropped before producing a result")
 }
 
+pub fn spawn_on_runtime_cb<F, T, CB>(fut: F, cb: CB)
+where
+    F: Future<Output = T> + Send + 'static,
+    T: Send + 'static,
+    CB: FnOnce(T) + Send + 'static,
+{
+    runtime().spawn(async move {
+        let res = fut.await;
+        cb(res)
+    });
+}

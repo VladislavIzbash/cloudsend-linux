@@ -33,7 +33,8 @@ Kirigami.ApplicationWindow {
     // Modal setup dialog shown on top of the main window at startup
     SetupDialog {
         id: setupDialog
-        onLoginRequested: close()
+
+        onSetupCompleted: close()
     }
 
     Component.onCompleted: {

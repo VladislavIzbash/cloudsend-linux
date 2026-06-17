@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use cloudsend_client::CloudsendClient;
 use uuid::Uuid;
 
@@ -29,6 +31,7 @@ pub struct SetupParams {
 /// it is configured (which would skip setup on the next launch and load a
 /// session whose device is unregistered or whose tokens are blank).
 pub async fn run_setup(params: SetupParams) -> AppResult<()> {
+    tokio::time::sleep(Duration::from_secs(5)).await;
     let result = try_setup(params).await;
     if result.is_err()
         && let Ok(path) = AppState::path()
