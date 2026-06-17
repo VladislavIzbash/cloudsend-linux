@@ -1,6 +1,12 @@
-use std::env::{self, VarError};
+use std::env;
+use std::error::Error;
+use std::fs;
 
 use cxx_qt_build::{CxxQtBuilder, QmlModule};
+use jsonc_parser::ParseOptions;
+use jsonc_parser::cst::CstRootNode;
+
+const SETTINS_PATH: &str = "../.vscode/settings.json";
 
 fn parse_includes(vars: &[&str]) -> Vec<String> {
     vars.iter()
@@ -36,12 +42,48 @@ fn parse_libraries(libs: &[(&str, &str)])  {
     }
 }
 
+fn save_for_rust_analyzer(vars: &[&str]) -> Result<(), Box<dyn Error>> {
+    let content = if fs::exists(SETTINS_PATH)? {
+        let content = fs::read_to_string(SETTINS_PATH)?;
+        content
+    } else {
+        String::from("{}")
+    };
+
+    let root = CstRootNode::parse(&content, &ParseOptions::default())?;
+
+    let extra_env = root.object_value_or_create()
+        .unwrap()
+        .object_value_or_create("rust-analyzer")
+        .unwrap()
+        .object_value_or_create("cargo")
+        .unwrap()
+        .object_value_or_create("extraEnv")
+        .unwrap();
+
+    for &var in vars {
+        if let Ok(val) = env::var(var) {
+            if extra_env.get(var).is_none() {
+                extra_env.append(var, jsonc_parser::cst::CstInputValue::String(val));
+            }
+        }
+    }
+
+    fs::write(SETTINS_PATH, root.to_string())?;
+
+    Ok(())
+}
+
+
 fn main() {
     let mut builder = CxxQtBuilder::new_qml_module(
         QmlModule::new("ru.vizbash.cloudsend")
             .qml_files(&["qml/Main.qml", "qml/SetupDialog.qml"]),
     )
-    .file("src/bridge.rs");
+    .files([
+        "src/bridge/mod.rs",
+        "src/bridge/util.rs",
+    ]);
 
     let include_dirs = parse_includes(&["KI18N_INCLUDES", "QML_INTEGRATION_INCLUDES"]);
     builder = unsafe {
@@ -60,4 +102,12 @@ fn main() {
     builder.build();
 
     cloudsend_i18n::compile_translations();
+
+    save_for_rust_analyzer(&[
+        "KI18N_INCLUDES", 
+        "QML_INTEGRATION_INCLUDES",
+        "KI18N_DIR",
+        "KI18N_LIBNAME",
+        "KI18N_QML_LIBNAME",
+    ]).expect("could not update settings.json");
 }
