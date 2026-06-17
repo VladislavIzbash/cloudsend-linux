@@ -1,4 +1,5 @@
-use std::mem::MaybeUninit;
+pub mod util;
+pub mod session;
 
 #[cxx_qt::bridge]
 pub mod ffi {
@@ -33,7 +34,7 @@ pub mod ffi {
 
         #[Self = "KLocalizedString"]
         fn addDomainLocaleDir(domain: &QByteArray, path: &QString);      
-    }
+    } 
 
     unsafe extern "C++" {
         include!(<QtCore/QSysInfo>);
@@ -42,27 +43,5 @@ pub mod ffi {
 
         #[Self = "QSysInfo"]
         fn machineHostName() -> QString;
-    }
-
-    #[auto_cxx_name]
-    extern "RustQt" {
-        // Tiny QObject singleton so QML can reach standard Qt system APIs.
-        #[qobject]
-        #[qml_element]
-        #[qml_singleton]
-        type SystemInfo = super::SystemInfoRust;
-
-        // Exposed to QML as `SystemInfo.hostName()`.
-        #[qinvokable]
-        fn host_name(self: &SystemInfo) -> QString;
-    }
-}
-
-#[derive(Default)]
-pub struct SystemInfoRust;
-
-impl ffi::SystemInfo {
-    fn host_name(&self) -> cxx_qt_lib::QString {
-        ffi::QSysInfo::machineHostName()
     }
 }

@@ -83,6 +83,7 @@ fn main() {
     .files([
         "src/bridge/mod.rs",
         "src/bridge/util.rs",
+        "src/bridge/session.rs",
     ]);
 
     let include_dirs = parse_includes(&["KI18N_INCLUDES", "QML_INTEGRATION_INCLUDES"]);

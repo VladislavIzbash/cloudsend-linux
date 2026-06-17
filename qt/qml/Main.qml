@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
+import ru.vizbash.cloudsend
 
 // Provides basic features needed for all kirigami applications
 Kirigami.ApplicationWindow {
@@ -14,6 +15,10 @@ Kirigami.ApplicationWindow {
 
     // Window title
     title: "Hello World"
+
+    Session {
+        id: session
+    }
 
     // Set the first page that will be loaded when the app opens
     // This can also be set to an id of a Kirigami.Page
@@ -31,5 +36,9 @@ Kirigami.ApplicationWindow {
         onLoginRequested: close()
     }
 
-    Component.onCompleted: setupDialog.open()
+    Component.onCompleted: {
+        if (session.state == Session.Uninit) {
+            setupDialog.open()
+        }
+    }
 }

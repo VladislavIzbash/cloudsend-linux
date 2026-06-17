@@ -1,3 +1,14 @@
 {
-    "cmake.sourceDirectory": "/home/vlad/Documents/cloudsend-linux/qt"
+    "eda": "da",
+    "rust-analyzer": {
+        "cargo": {
+            "extraEnv": {
+                "KI18N_INCLUDES": "/usr/include/KF6/KI18n|/usr/include/qt6/QtCore|/usr/include/qt6|/usr/lib/qt6/mkspecs/linux-g++|/usr/include/qt6",
+                "QML_INTEGRATION_INCLUDES": "/usr/include/qt6/QtQmlIntegration|/usr/include/qt6|/usr/include/qt6/QtCore|/usr/include/qt6|/usr/lib/qt6/mkspecs/linux-g++|/usr/include/qt6",
+                "KI18N_DIR": "/usr/lib",
+                "KI18N_LIBNAME": "KF6::I18n",
+                "KI18N_QML_LIBNAME": "KF6::I18nQml",
+            }
+        }
+    },
 }

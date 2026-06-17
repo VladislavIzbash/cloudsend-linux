@@ -5,6 +5,8 @@ import org.kde.kirigami as Kirigami
 import ru.vizbash.cloudsend
 
 Kirigami.Dialog {
+    required property Session session
+
     id: root
     title: i18n("Initial setup")
     showCloseButton: false
@@ -36,8 +38,7 @@ Kirigami.Dialog {
             id: deviceNameField
             Kirigami.FormData.label: i18n("Device name") + ":"
             placeholderText: "My laptop"
-            // Pre-fill with the machine hostname (QSysInfo::machineHostName)
-            text: SystemInfo.hostName()
+            text: Util.hostName()
         }
 
         Kirigami.Separator {
