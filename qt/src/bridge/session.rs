@@ -12,9 +12,9 @@ use crate::bridge::session::ffi::State;
 pub mod ffi {
     #[qenum(Session)]
     enum State {
-        Uninit,
         Connected,
         Connecting,
+        Disconnected,
     }
 
     extern "C++" {
@@ -96,52 +96,16 @@ impl ffi::LoginController {
 pub struct LoginControllerRust;
 
 pub struct SessionRust {
-    session: Option<cloudsend_shared::Session>,
+    session: cloudsend_shared::Session,
     state: State,
 }
 
 impl Default for SessionRust {
     fn default() -> Self {
-        Self { session: None, state: State::Uninit }
+        Self { 
+            session: cloudsend_shared::Session::from_saved_state()
+                .expect("attempt to create session without saved state"), 
+            state: State::Disconnected,
+        }
     }
 }
-
-// impl ffi::Session {
-//     fn login(
-//         self: Pin<&mut ffi::Session>, 
-//         base_url: &QString, 
-//         device_name: &QString, 
-//         auth_enabled: bool,
-//         login: &QString,
-//         password: &QString,
-//     ) {
-//         let params = SetupParams {
-//             base_url: base_url.to_string(),
-//             device_name: device_name.to_string(),
-//             auth: if auth_enabled {
-//                 Some(Credentials {
-//                     username: login.to_string(),
-//                     password: password.to_string(),
-//                 })
-//             } else {
-//                 None
-//             },
-//         };
-
-//         let qt_thread = self.qt_thread();
-//         spawn_on_runtime_cb(
-//             cloudsend_shared::setup::run_setup(params),
-//             move |res| {
-//                 qt_thread.queue(move |this| {
-//                     if res.is_ok() {
-//                         this.login_success();
-//                     } else {
-//                         this.login_error();
-//                     }
-//                 }).unwrap();
-//             }
-//         );
-//     }
-// }
-
-

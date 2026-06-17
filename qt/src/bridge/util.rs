@@ -18,6 +18,9 @@ pub mod ffi {
         // Exposed to QML as `SystemInfo.hostName()`.
         #[qinvokable]
         fn host_name(self: &Util) -> QString;
+
+        #[qinvokable]
+        fn is_initialized(self: &Util) -> bool;
     }
 }
 
@@ -27,5 +30,9 @@ pub struct UtilRust;
 impl ffi::Util {
     fn host_name(&self) -> cxx_qt_lib::QString {
         super::ffi::QSysInfo::machineHostName()
+    }
+
+    fn is_initialized(&self) -> bool {
+        cloudsend_shared::is_set_up()
     }
 }

@@ -38,7 +38,7 @@ Kirigami.ApplicationWindow {
     }
 
     Component.onCompleted: {
-        if (session.state == Session.Uninit) {
+        if (!Util.isInitialized()) {
             setupDialog.open()
         }
     }
