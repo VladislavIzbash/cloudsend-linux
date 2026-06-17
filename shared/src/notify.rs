@@ -17,8 +17,6 @@ use async_channel::{Receiver, Sender};
 use notify_rust::{Hint, Notification, Timeout, Urgency};
 use uuid::Uuid;
 
-use crate::format_size;
-
 /// What the user chose on an incoming-file notification. The UI maps
 /// [`Accept`](Self::Accept) to starting the download and [`Reject`](Self::Reject)
 /// to rejecting the transfer; dismissing the notification counts as a reject.

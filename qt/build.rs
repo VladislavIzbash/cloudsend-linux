@@ -8,6 +8,19 @@ use jsonc_parser::cst::CstRootNode;
 
 const SETTINS_PATH: &str = "../.vscode/settings.json";
 
+const QML_FILES: &[&str] = &[
+    "qml/Main.qml",
+    "qml/SetupDialog.qml",
+    "qml/ReceivePage.qml",
+    "qml/SendPage.qml",
+];
+
+const RUST_BRIDGE_FILES: &[&str] = &[
+    "src/bridge/mod.rs",
+    "src/bridge/util.rs",
+    "src/bridge/session.rs",
+];
+
 fn parse_includes(vars: &[&str]) -> Vec<String> {
     vars.iter()
         .filter_map(|&var| {
@@ -74,18 +87,13 @@ fn save_for_rust_analyzer(vars: &[&str]) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-
 fn main() {
     let mut builder = CxxQtBuilder::new_qml_module(
-        QmlModule::new("ru.vizbash.cloudsend")
-            .qml_files(&["qml/Main.qml", "qml/SetupDialog.qml"]),
+        QmlModule::new("ru.vizbash.cloudsend").qml_files(QML_FILES),
     )
-    .files([
-        "src/bridge/mod.rs",
-        "src/bridge/util.rs",
-        "src/bridge/session.rs",
-    ]);
-
+    .crate_include_root(None)
+    .files(RUST_BRIDGE_FILES);
+        
     let include_dirs = parse_includes(&["KI18N_INCLUDES", "QML_INTEGRATION_INCLUDES"]);
     builder = unsafe {
         builder.cc_builder(move |cc| {
@@ -106,9 +114,9 @@ fn main() {
 
     save_for_rust_analyzer(&[
         "KI18N_INCLUDES", 
-        "QML_INTEGRATION_INCLUDES",
-        "KI18N_DIR",
-        "KI18N_LIBNAME",
+        "QML_INTEGRATION_INCLUDES", 
+        "KI18N_DIR", 
+        "KI18N_LIBNAME", 
         "KI18N_QML_LIBNAME",
     ]).expect("could not update settings.json");
 }

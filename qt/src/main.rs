@@ -14,8 +14,7 @@ fn main() {
     let mut engine = QQmlApplicationEngine::new();
 
     unsafe { 
-        let domain = QString::from("cloudsend").to_utf8();
-
+        let domain = QByteArray::from("cloudsend");
         ffi::setupLocalizedContext(engine.as_mut_ptr().cast());
 
         ffi::KLocalizedString::setApplicationDomain(&domain);

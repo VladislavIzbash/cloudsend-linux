@@ -17,4 +17,4 @@ cxx-qt-lib-extras = "0.8"
 [build-dependencies]
 cloudsend-i18n = { path = "../i18n" }
 cxx-qt-build = { version = "0.8", features = [ "link_qt_object_files" ] }
-jsonc-parser = { version = "0.32", features = ["cst"] }
+jsonc-parser = { version = "0.32", features = ["cst"] } 

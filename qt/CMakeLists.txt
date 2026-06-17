@@ -24,12 +24,7 @@ find_package(KF6 REQUIRED COMPONENTS I18n QQC2DesktopStyle)
 # present or absent -- never an empty argument (an inline `$<$<CONFIG:Release>:
 # --release>` genex expands to "" off-Release and, under VERBATIM, gets passed
 # to cargo as a literal '' which fails arg parsing).
-set(cargo_build
-    cargo build
-        -F devel
-        --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml
-        --target-dir ${CMAKE_CURRENT_BINARY_DIR}/cargo
-)
+set(cargo_build cargo build -F devel)
 if(CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
     list(APPEND cargo_build --release)
 endif()
