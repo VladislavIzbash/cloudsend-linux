@@ -11,4 +11,5 @@
             }
         }
     },
+    "rust-analyzer.cargo.features": ["devel"]
 }

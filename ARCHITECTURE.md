@@ -9,3 +9,7 @@ Project is divided into three crates:
 
 Built with gtk4 rs. Simple screens are built using code, complex layouts written in xml using templates.
 Communicates with tokio runtime in shared via async channel.
+
+## Qt app
+
+UI is build using qml Kirigami framework to achieve KDE native look and feel. For interop between qml and shared crate, cxx qt is used.

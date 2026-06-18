@@ -19,6 +19,7 @@ const RUST_BRIDGE_FILES: &[&str] = &[
     "src/bridge/mod.rs",
     "src/bridge/util.rs",
     "src/bridge/session.rs",
+    "src/bridge/history.rs",
 ];
 
 fn parse_includes(vars: &[&str]) -> Vec<String> {
@@ -95,8 +96,10 @@ fn main() {
     .files(RUST_BRIDGE_FILES);
         
     let include_dirs = parse_includes(&["KI18N_INCLUDES", "QML_INTEGRATION_INCLUDES"]);
+    let cpp_dir = format!("{}/cpp", env!("CARGO_MANIFEST_DIR"));
     builder = unsafe {
         builder.cc_builder(move |cc| {
+            cc.include(&cpp_dir);
             for dir in &include_dirs {
                 cc.include(dir);
             }

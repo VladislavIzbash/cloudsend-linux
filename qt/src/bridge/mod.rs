@@ -1,5 +1,6 @@
 pub mod util;
 pub mod session;
+pub mod history;
 
 #[cxx_qt::bridge]
 pub mod ffi {
@@ -43,5 +44,12 @@ pub mod ffi {
 
         #[Self = "QSysInfo"]
         fn machineHostName() -> QString;
+    }
+    
+    unsafe extern "C++" {
+        include!("mime.h");
+        
+        #[rust_name = "icon_name_for_file"]
+        fn iconNameForFile(path: &QString) -> QString;
     }
 }

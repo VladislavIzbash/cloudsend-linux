@@ -9,7 +9,7 @@ pub mod bridge;
 
 fn main() {
     ffi::QQmlDebuggingEnabler::enableDebugging(true);
-
+    
     let mut app = QApplication::new();
     let mut engine = QQmlApplicationEngine::new();
 
