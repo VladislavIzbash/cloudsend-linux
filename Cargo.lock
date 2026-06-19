@@ -383,6 +383,7 @@ version = "0.1.0"
 name = "cloudsend-qt"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
  "cloudsend-i18n",
  "cloudsend-shared",
  "cxx",
@@ -391,6 +392,7 @@ dependencies = [
  "cxx-qt-lib",
  "cxx-qt-lib-extras",
  "jsonc-parser",
+ "tokio",
 ]
 
 [[package]]

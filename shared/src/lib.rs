@@ -15,6 +15,7 @@ mod state;
 
 pub use cloudsend_client as client;
 pub use session::Session;
+use tokio::task::JoinHandle;
 
 /// Formats a byte count as a human-readable size like `1.5 MiB`, used both in
 /// the UI and in the notification text.
@@ -70,7 +71,7 @@ where
         .expect("runtime task was dropped before producing a result")
 }
 
-pub fn spawn_on_runtime_cb<F, T, CB>(fut: F, cb: CB)
+pub fn spawn_on_runtime_cb<F, T, CB>(fut: F, callback: CB)
 where
     F: Future<Output = T> + Send + 'static,
     T: Send + 'static,
@@ -78,6 +79,18 @@ where
 {
     runtime().spawn(async move {
         let res = fut.await;
-        cb(res)
+        callback(res)
     });
+}
+
+pub fn listen_channel<T, CB>(receiver: async_channel::Receiver<T>, mut callback: CB) -> JoinHandle<()>
+where
+    T: Send + 'static,
+    CB: FnMut(T) + Send + 'static,
+{
+    runtime().spawn(async move {
+        while let Ok(msg) = receiver.recv().await {
+            callback(msg);
+        }
+    })
 }
