@@ -74,7 +74,7 @@ Kirigami.ScrollablePage {
                 }
 
                 Kirigami.Icon {
-                    source: model.status === "success" ? "open-link-symbolic" : "data-warning"
+                    source: model.successful === true ? "open-link-symbolic" : "data-warning"
                     Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
                     Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
                 }

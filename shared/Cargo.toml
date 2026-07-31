@@ -3,6 +3,9 @@ name = "cloudsend-shared"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+crate-type = ["rlib", "cdylib"]
+
 [dependencies]
 async-channel = { workspace = true }
 futures-util = "0.3"
@@ -19,3 +22,6 @@ ksni = { version = "0.3", default-features = false, features = ["tokio"] }
 ashpd = { version = "0.13", default-features = false, features = ["tokio", "background"] }
 notify-rust = "4"
 thiserror = "2"
+
+[build-dependencies]
+cbindgen = "0.29.0"

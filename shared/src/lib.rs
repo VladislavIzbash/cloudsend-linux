@@ -12,6 +12,7 @@ pub mod settings;
 pub mod setup;
 mod speed;
 mod state;
+pub mod ffi;
 
 pub use cloudsend_client as client;
 pub use session::Session;

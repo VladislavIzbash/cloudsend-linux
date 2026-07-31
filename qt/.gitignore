@@ -1,5 +1,6 @@
 /target
 /build
 .qmlls.ini
-/.qtcreator
+/.qtcreator/*
+!/.qtcreator/CMakeLists.txt.user
 /.cargo/config.toml

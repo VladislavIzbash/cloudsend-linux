@@ -11,5 +11,9 @@
             }
         }
     },
-    "rust-analyzer.cargo.features": ["devel"]
+    "rust-analyzer.cargo.features": [
+        "devel"
+    ],
+    "cmake.sourceDirectory": "${workspaceFolder}/qt",
+    "cmake.buildDirectory": "${workspaceFolder}/target/cmake"
 }

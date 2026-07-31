@@ -16,9 +16,9 @@ Kirigami.ApplicationWindow {
     // Window title
     title: "Hello World"
 
-    Session {
-        id: session
-    }
+    // Session {
+    //     id: session
+    // }
 
     Component {
         id: receivePage
@@ -59,7 +59,7 @@ Kirigami.ApplicationWindow {
     }
 
     Component.onCompleted: {
-        if (!Util.isInitialized()) {
+        if (!Cloudsend.isSetupDone()) {
             setupDialog.open()
         }
     }

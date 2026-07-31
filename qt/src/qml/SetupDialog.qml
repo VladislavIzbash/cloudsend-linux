@@ -20,8 +20,8 @@ Kirigami.Dialog {
         property bool inputEnabled: true
     }
 
-    LoginController {
-        id: loginController
+    SetupController {
+        id: setupController
 
         onSuccess: {
             root.footerLeadingComponent = null
@@ -34,10 +34,10 @@ Kirigami.Dialog {
         }
     }
 
-    function login() {
+    function runSetup() {
         root.footerLeadingComponent = loadingInd
         state.inputEnabled = false
-        loginController.login(
+        setupController.runSetup(
             serverUrlField.text,
             deviceNameField.text,
             authSwitch.checked,
@@ -60,7 +60,7 @@ Kirigami.Dialog {
             enabled: state.inputEnabled
             Kirigami.FormData.label: i18n("Device name") + ":"
             placeholderText: "My laptop"
-            text: Util.hostName()
+            text: Cloudsend.hostName()
         }
 
         Kirigami.Separator {
@@ -92,7 +92,7 @@ Kirigami.Dialog {
             text: i18n("Login")
             enabled: state.inputEnabled
             icon.name: "go-next-symbolic"
-            onTriggered: login()
+            onTriggered: runSetup()
         }
     ]
 
